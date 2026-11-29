@@ -89,3 +89,6 @@ Before public activation, test a failed delivery in the dedicated development pr
 - Public browser tests use a mocked backend; they do not prove real Supabase connectivity.
 - Do not treat green mock tests as production verification.
 - Keep Stage 8 on its feature branch. Do not merge to `main` or publish a production deployment without explicit owner approval.
+
+## Owner password recovery (admin)
+`/admin/` has a "Forgot password?" link (POST `/auth/v1/recover`, `redirect_to` = the current origin + `/admin/`) and a "Set new password" panel that reads the recovery token from the URL fragment, removes it from the URL at once, keeps it in memory only and calls `PUT /auth/v1/user` once. Owner access is still checked against `admin_users` at the normal sign-in. In Supabase Auth → URL Configuration, add the exact `https://<host>/admin/` (or `https://<host>/**`) for every host that should receive recovery links, and keep public signup disabled. Recovery emails link to the host the page was opened from; use the stable branch alias for Previews.

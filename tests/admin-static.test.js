@@ -56,3 +56,11 @@ test('admin page ships a strict CSP and no inline script or style (so the CSP ca
   assert.doesNotMatch(html, /unsafe-inline|unsafe-eval/);
   assert.doesNotMatch(html, /\son\w+=|<script>|\sstyle=/i);
 });
+
+test('password recovery uses Supabase Auth only, in memory, with no localhost or secrets',()=>{
+  assert.match(js,/auth\/v1\/recover\?redirect_to=/);
+  assert.match(js,/auth\/v1\/user/);
+  assert.ok(!/localhost|127\.0\.0\.1/.test(js+html));
+  assert.match(js,/history\.replaceState/);
+  assert.ok(!/signup/i.test(js.replace(/signup['"]?\)?/,'')) || !/auth\/v1\/signup/.test(js));
+});

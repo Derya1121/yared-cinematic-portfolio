@@ -21,8 +21,35 @@
         <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
         <button class="primary" type="submit">Sign in securely</button>
         <p id="login-status" class="status" role="status" aria-live="polite"></p>
+        <button id="forgot-link" class="ghost" type="button">Forgot password?</button>
       </form>
       <p class="tiny">Admin access is verified against the private admin_users table. Public signup is not available.</p>
+    </section>
+
+    <section id="forgot" class="login-panel" hidden>
+      <div class="brand">DERYA<span>.</span></div>
+      <p class="eyebrow">PRIVATE COMMAND CENTER</p>
+      <h1>Reset password</h1>
+      <p class="muted">Enter the owner email. If it belongs to the owner account, a reset link will be sent.</p>
+      <form id="forgot-form">
+        <label>Email<input name="email" type="email" autocomplete="username" required maxlength="254"></label>
+        <button class="primary" type="submit">Send reset link</button>
+        <button id="forgot-back" class="ghost" type="button">Back to sign in</button>
+        <p id="forgot-status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+
+    <section id="recovery" class="login-panel" hidden>
+      <div class="brand">DERYA<span>.</span></div>
+      <p class="eyebrow">PRIVATE COMMAND CENTER</p>
+      <h1>Set new password</h1>
+      <p class="muted">Choose a new password of at least 12 characters.</p>
+      <form id="recovery-form">
+        <label>New password<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+        <label>Confirm new password<input name="confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="200"></label>
+        <button class="primary" type="submit">Update password</button>
+        <p id="recovery-status" class="status" role="status" aria-live="polite"></p>
+      </form>
     </section>
 
     <section id="app" hidden>

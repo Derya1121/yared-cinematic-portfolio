@@ -15,6 +15,38 @@ function dateStr(d){return d?new Date(d).toLocaleString():''}
 function countStatus(obj){return Object.entries(obj||{}).map(([k,v])=>'<div><span>'+esc(k.replaceAll('_',' '))+'</span><b>'+esc(v)+'</b></div>').join('')||'<p class="muted">No records yet.</p>'}
 async function verifyAdmin(){const rows=await table('admin_users','select=user_id,email,role,active&user_id=eq.'+encodeURIComponent(user.id)+'&active=eq.true');admin=Array.isArray(rows)?rows[0]:null;if(!admin||admin.role!=='owner')throw Error('This account is not an active portfolio owner. Access denied.');}
 $('#login-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),status=$('#login-status'),btn=e.currentTarget.querySelector('button');btn.disabled=true;msg(status,'Signing in…');try{if(!base||!anon)throw Error('The dedicated Supabase project is not configured yet.');const r=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:anon,'content-type':'application/json'},body:JSON.stringify({email:f.get('email'),password:f.get('password')})});const j=await r.json();if(!r.ok)throw Error(j.msg||j.message||'Sign-in failed.');token=j.access_token;user=j.user;await verifyAdmin();$('#owner-label').textContent=admin.email||user.email;setApp(true);await refreshAll();}catch(err){token='';user=null;msg(status,err.message,'error')}finally{btn.disabled=false}});
+/* Password recovery. The recovery token is kept in memory only, removed from the URL immediately, and used for exactly one call (PUT /auth/v1/user). It never reaches admin API calls, so owner verification (verifyAdmin) is unchanged. */
+let recoveryToken='';
+const panels={login:$('#login'),forgot:$('#forgot'),recovery:$('#recovery')};
+function showPanel(n){Object.keys(panels).forEach(k=>{panels[k].hidden=k!==n})}
+function authFetch(path,method,body,bearer){return fetch(base+path,{method,headers:{apikey:anon,'content-type':'application/json',Authorization:'Bearer '+(bearer||anon)},body:JSON.stringify(body)})}
+(function readRecoveryUrl(){
+  const h=String(location.hash||'').replace(/^#/,''); if(!h)return;
+  const p=new URLSearchParams(h), isRec=p.get('type')==='recovery'&&p.get('access_token'), isErr=p.get('error')||p.get('error_code');
+  if(!isRec&&!isErr)return;
+  try{history.replaceState(null,document.title,location.pathname+location.search)}catch{}
+  if(isRec){recoveryToken=p.get('access_token');showPanel('recovery')}
+  else{showPanel('login');msg($('#login-status'),'This reset link is invalid or has expired. Request a new one with "Forgot password?".','error')}
+})();
+$('#forgot-link').addEventListener('click',()=>{showPanel('forgot');msg($('#forgot-status'),'')});
+$('#forgot-back').addEventListener('click',()=>showPanel('login'));
+$('#forgot-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),st=$('#forgot-status'),btn=form.querySelector('button[type="submit"]');btn.disabled=true;msg(st,'Sending…');
+  try{if(!base||!anon)throw Error('Not configured.');
+    const r=await authFetch('/auth/v1/recover?redirect_to='+encodeURIComponent(location.origin+'/admin/'),'POST',{email:String(f.get('email')||'').trim()});
+    if(r.status===429)throw Error('Too many requests. Wait a few minutes and try again.');
+    msg(st,'If that email belongs to the owner account, a reset link is on its way.','ok');
+  }catch(err){msg(st,err.message==='Not configured.'?'Password reset is not available yet.':err.message||'Could not send the request.','error')}finally{btn.disabled=false}});
+$('#recovery-form').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,f=new FormData(form),st=$('#recovery-status'),btn=form.querySelector('button[type="submit"]'),pw=String(f.get('password')||'');
+  if(pw.length<12){msg(st,'Use at least 12 characters.','error');return}
+  if(pw!==String(f.get('confirm')||'')){msg(st,'The two passwords do not match.','error');return}
+  if(!recoveryToken){msg(st,'This reset link is invalid or has expired. Request a new one.','error');return}
+  btn.disabled=true;msg(st,'Updating…');
+  try{const r=await authFetch('/auth/v1/user','PUT',{password:pw},recoveryToken);let j=null;try{j=await r.json()}catch{}
+    if(!r.ok){if(r.status===401||r.status===403){recoveryToken='';throw Error('This reset link is invalid or has expired. Request a new one.')}throw Error((r.status===422&&j&&(j.msg||j.message))||'Could not update the password. Choose a different, stronger password.')}
+    const used=recoveryToken;recoveryToken='';form.reset();
+    authFetch('/auth/v1/logout','POST',{},used).catch(()=>{});
+    showPanel('login');msg($('#login-status'),'Password updated. Sign in with your new password.','ok');
+  }catch(err){msg(st,err.message,'error')}finally{btn.disabled=false}});
 $('#logout').addEventListener('click',()=>{token='';user=null;admin=null;data={};setApp(false);$('#login-form').reset();msg($('#login-status'),'Signed out.')});
 function activate(tab){$$('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));$$('.view').forEach(v=>v.hidden=v.id!=='view-'+tab);if(tab==='content')loadContent();if(tab==='projects')loadProjects();if(tab==='bookings'){loadSlots();loadBookings();}if(tab==='feedback')loadFeedback();if(tab==='analytics')loadAnalytics();if(tab==='activity')loadOverview()}
 $$('[data-tab]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
@@ -70,5 +102,5 @@ async function loadAnalytics(){const from=$('#date-from').value,to=$('#date-to')
 $('#load-analytics').addEventListener('click',loadAnalytics);
 $$('[data-refresh]').forEach(b=>b.addEventListener('click',()=>({bookings:loadBookings,feedback:loadFeedback,overview:loadOverview})[b.dataset.refresh]()));
 // No credentials are embedded. If no dedicated project is configured, keep the owner portal closed.
-if(!base||!anon){msg($('#login-status'),'Dedicated Supabase project not configured yet. This admin portal is intentionally locked.','');$('#login-form').querySelector('button').disabled=true}
+if(!base||!anon){msg($('#login-status'),'Dedicated Supabase project not configured yet. This admin portal is intentionally locked.','');$('#login-form').querySelector('button').disabled=true;$('#forgot-link').disabled=true}
 })();
