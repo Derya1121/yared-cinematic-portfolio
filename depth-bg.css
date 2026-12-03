@@ -24,7 +24,7 @@
   -webkit-backdrop-filter: blur(30px) saturate(1.65);
   backdrop-filter: blur(30px) saturate(1.65);
   box-shadow: 0 8px 30px -22px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.13);
-  transition: background .35s ease, border-color .35s ease, box-shadow .35s ease;
+  transition: background .45s cubic-bezier(.2,.8,.2,1), border-color .45s cubic-bezier(.2,.8,.2,1), box-shadow .45s cubic-bezier(.2,.8,.2,1), backdrop-filter .45s ease;
 }
 html.is-scrolled .topbar {
   background:
@@ -93,4 +93,36 @@ html.is-scrolled .topbar {
 }
 @media (prefers-reduced-motion: reduce) {
   .topbar, .topbar nav a { transition: none !important; }
+}
+
+
+/* iOS-inspired micro-motion: quiet, tactile, and deliberately restrained. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .topbar nav a,
+  .topbar .nav-cta,
+  .topbar .menu-toggle {
+    transition: color .28s cubic-bezier(.2,.8,.2,1),
+      background .28s cubic-bezier(.2,.8,.2,1),
+      transform .38s cubic-bezier(.2,.85,.25,1),
+      opacity .28s ease,
+      box-shadow .38s ease;
+  }
+  .topbar nav a:hover { transform: translateY(-1px); }
+  .topbar .nav-cta:hover { transform: translateY(-1px); }
+  .topbar .nav-cta span { display: inline-block; transition: transform .38s cubic-bezier(.2,.85,.25,1); }
+  .topbar .nav-cta:hover span { transform: translate(2px,-2px); }
+  .topbar .menu-toggle:hover {
+    transform: scale(1.045);
+    background: rgba(255,255,255,.07);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  .topbar nav a:active,
+  .topbar .nav-cta:active,
+  .topbar .menu-toggle:active { transform: scale(.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar nav a,
+  .topbar .nav-cta,
+  .topbar .nav-cta span,
+  .topbar .menu-toggle { transition: none !important; transform: none !important; }
 }
