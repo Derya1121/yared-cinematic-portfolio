@@ -126,18 +126,19 @@
   var PHONE_DIAL = { ET:'251', US:'1', CA:'1', GB:'44', AU:'61', NZ:'64', DE:'49', FR:'33', IT:'39', ES:'34', NL:'31', BE:'32', CH:'41', SE:'46', NO:'47', DK:'45', FI:'358', IE:'353', AE:'971', SA:'966', QA:'974', KW:'965', IN:'91', PK:'92', BD:'880', CN:'86', JP:'81', KR:'82', SG:'65', MY:'60', PH:'63', TH:'66', ID:'62', TR:'90', ZA:'27', NG:'234', KE:'254', UG:'256', TZ:'255', GH:'233', EG:'20', MA:'212', RW:'250', BR:'55', MX:'52', AR:'54', CL:'56' };
   function detectPhoneCountry(select) {
     if (!select) return;
-    var region = '';
-    var locales = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
-    for (var i = 0; i < locales.length && !region; i++) {
-      var match = String(locales[i]).match(/[-_]([A-Za-z]{2})(?:$|-)/);
-      if (match && PHONE_DIAL[match[1].toUpperCase()]) region = match[1].toUpperCase();
-    }
+    var region = '', zone = '';
+    // Time zone is a better location hint than the UI language (many visitors use English-US abroad).
+    try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var zones = { 'Africa/Addis_Ababa':'ET', 'Africa/Nairobi':'KE', 'Africa/Kampala':'UG', 'Africa/Dar_es_Salaam':'TZ', 'Africa/Accra':'GH', 'Africa/Lagos':'NG', 'Africa/Johannesburg':'ZA', 'Africa/Cairo':'EG', 'Europe/London':'GB', 'Europe/Dublin':'IE', 'Europe/Berlin':'DE', 'Europe/Paris':'FR', 'Europe/Rome':'IT', 'Europe/Madrid':'ES', 'Asia/Dubai':'AE', 'Asia/Riyadh':'SA', 'Asia/Kolkata':'IN', 'Asia/Karachi':'PK', 'Asia/Singapore':'SG', 'Asia/Tokyo':'JP', 'Asia/Seoul':'KR', 'Asia/Shanghai':'CN', 'America/New_York':'US', 'America/Los_Angeles':'US', 'America/Toronto':'CA', 'America/Sao_Paulo':'BR', 'America/Mexico_City':'MX', 'Australia/Sydney':'AU', 'Pacific/Auckland':'NZ' };
+    region = zones[zone] || '';
     if (!region) {
-      var zone = '';
-      try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
-      var zones = { 'Africa/Addis_Ababa':'ET', 'Africa/Nairobi':'KE', 'Africa/Kampala':'UG', 'Africa/Dar_es_Salaam':'TZ', 'Africa/Accra':'GH', 'Africa/Lagos':'NG', 'Africa/Johannesburg':'ZA', 'Africa/Cairo':'EG', 'Europe/London':'GB', 'Europe/Dublin':'IE', 'Europe/Berlin':'DE', 'Europe/Paris':'FR', 'Europe/Rome':'IT', 'Europe/Madrid':'ES', 'Asia/Dubai':'AE', 'Asia/Riyadh':'SA', 'Asia/Kolkata':'IN', 'Asia/Karachi':'PK', 'Asia/Singapore':'SG', 'Asia/Tokyo':'JP', 'Asia/Seoul':'KR', 'Asia/Shanghai':'CN', 'America/New_York':'US', 'America/Los_Angeles':'US', 'America/Toronto':'CA', 'America/Sao_Paulo':'BR', 'America/Mexico_City':'MX', 'Australia/Sydney':'AU', 'Pacific/Auckland':'NZ' };
-      region = zones[zone] || 'ET';
+      var locales = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
+      for (var i = 0; i < locales.length && !region; i++) {
+        var match = String(locales[i]).match(/[-_]([A-Za-z]{2})(?:$|-)/);
+        if (match && PHONE_DIAL[match[1].toUpperCase()]) region = match[1].toUpperCase();
+      }
     }
+    if (!region) region = 'ET';
     if (select.querySelector('option[value="' + region + '"]')) select.value = region;
   }
   function setupForm(form, fn, kind) {
