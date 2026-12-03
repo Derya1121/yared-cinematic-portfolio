@@ -213,7 +213,9 @@
             if (o.s === 200 && o.j && o.j.saved) {
               status.className = 's8-status is-ok';
               status.textContent = (o.j.duplicate ? 'This was already saved. ' : 'Saved. ') + 'Your reference is ' + o.j.reference + '.' + (kind === 'booking' ? ' Your request is saved for confirmation.' : ' Thank you. Your review remains private until approved.');
-              form.reset(); key = rid(); firstTouch = 0;
+              form.reset();
+              if (kind === 'booking' && form.elements.contact_method) form.elements.contact_method.dispatchEvent(new Event('change'));
+              key = rid(); firstTouch = 0;
             } else if (o.s === 422) {
               status.className = 's8-status is-error'; status.textContent = MSG[o.j.reason === 'contact_required' ? 'contact_required' : o.j.field] || 'Please check the form and try again.';
               var g = o.j.field && form.elements[o.j.field]; if (g && g.focus) g.focus();
