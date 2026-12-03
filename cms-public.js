@@ -123,6 +123,23 @@
     service: 'Please choose a service.', slot_id: 'Choose an available date and time.', slot_unavailable: 'That time was just booked. Please choose another slot.', rating: 'Choose a rating from 1 to 5.', description: 'Please describe what you need (at least 10 characters).', contact_required: 'Add an email or a WhatsApp number so I can reply.',
     message: 'Please write a message (at least 5 characters).', category: 'Please choose a topic.', budget: 'Please pick a budget option.'
   };
+  var PHONE_DIAL = { ET:'251', US:'1', CA:'1', GB:'44', AU:'61', NZ:'64', DE:'49', FR:'33', IT:'39', ES:'34', NL:'31', BE:'32', CH:'41', SE:'46', NO:'47', DK:'45', FI:'358', IE:'353', AE:'971', SA:'966', QA:'974', KW:'965', IN:'91', PK:'92', BD:'880', CN:'86', JP:'81', KR:'82', SG:'65', MY:'60', PH:'63', TH:'66', ID:'62', TR:'90', ZA:'27', NG:'234', KE:'254', UG:'256', TZ:'255', GH:'233', EG:'20', MA:'212', RW:'250', BR:'55', MX:'52', AR:'54', CL:'56' };
+  function detectPhoneCountry(select) {
+    if (!select) return;
+    var region = '';
+    var locales = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || '']);
+    for (var i = 0; i < locales.length && !region; i++) {
+      var match = String(locales[i]).match(/[-_]([A-Za-z]{2})(?:$|-)/);
+      if (match && PHONE_DIAL[match[1].toUpperCase()]) region = match[1].toUpperCase();
+    }
+    if (!region) {
+      var zone = '';
+      try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+      var zones = { 'Africa/Addis_Ababa':'ET', 'Africa/Nairobi':'KE', 'Africa/Kampala':'UG', 'Africa/Dar_es_Salaam':'TZ', 'Africa/Accra':'GH', 'Africa/Lagos':'NG', 'Africa/Johannesburg':'ZA', 'Africa/Cairo':'EG', 'Europe/London':'GB', 'Europe/Dublin':'IE', 'Europe/Berlin':'DE', 'Europe/Paris':'FR', 'Europe/Rome':'IT', 'Europe/Madrid':'ES', 'Asia/Dubai':'AE', 'Asia/Riyadh':'SA', 'Asia/Kolkata':'IN', 'Asia/Karachi':'PK', 'Asia/Singapore':'SG', 'Asia/Tokyo':'JP', 'Asia/Seoul':'KR', 'Asia/Shanghai':'CN', 'America/New_York':'US', 'America/Los_Angeles':'US', 'America/Toronto':'CA', 'America/Sao_Paulo':'BR', 'America/Mexico_City':'MX', 'Australia/Sydney':'AU', 'Pacific/Auckland':'NZ' };
+      region = zones[zone] || 'ET';
+    }
+    if (select.querySelector('option[value="' + region + '"]')) select.value = region;
+  }
   function setupForm(form, fn, kind) {
     var fields = q('[data-s8-fields]', form), state = q('[data-s8-state]', form), note = q('[data-s8-note]', form), status = q('[data-s8-status]', form), btn = q('.s8-submit', form);
     var firstTouch = 0, key = rid();
@@ -138,6 +155,8 @@
     }).catch(function () { /* stays NOT LIVE */ });
     form.addEventListener('focusin', function () { if (!firstTouch) firstTouch = Date.now(); });
     if (kind === 'booking') {
+      var phoneCountry = form.elements.whatsapp_country;
+      detectPhoneCountry(phoneCountry);
       var dateField = form.elements.slot_date, serviceField = form.elements.service, slotField = form.elements.slot_id;
       if (dateField) dateField.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
       function loadSlots() {
@@ -161,6 +180,13 @@
       var d = {}; qa('input, select, textarea', form).forEach(function (el) { if (el.name) d[el.name] = el.value.trim(); });
       var err = null, bad = null;
       if (kind === 'booking') {
+        if (d.whatsapp) {
+          var phone = d.whatsapp.replace(/[\s().-]/g, '');
+          if (phone.indexOf('00') === 0) phone = '+' + phone.slice(2);
+          if (phone.charAt(0) !== '+') phone = '+' + (PHONE_DIAL[d.whatsapp_country] || PHONE_DIAL.ET) + phone.replace(/^0+/, '');
+          d.whatsapp = phone;
+        }
+        delete d.whatsapp_country;
         if (!d.name) err = 'name'; else if (d.delivery_channel !== 'telegram' && d.delivery_channel !== 'whatsapp') err = 'delivery_channel'; else if (!d.email && !d.whatsapp) err = 'contact_required';
         else if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) err = 'email';
         else if (d.whatsapp && !/^\+[1-9][0-9\s().-]{7,18}$/.test(d.whatsapp)) err = 'whatsapp';
