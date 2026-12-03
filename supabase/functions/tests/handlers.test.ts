@@ -27,7 +27,7 @@ const post = (body: unknown, headers: Record<string, string> = {}) => new Reques
   method: "POST", headers: { origin: ORIGIN, "content-type": "application/json", "x-forwarded-for": "203.0.113.7", "user-agent": "UA-TEST", ...headers },
   body: typeof body === "string" ? body : JSON.stringify(body),
 });
-const booking = (o: Record<string, unknown> = {}) => ({ name: "Abel", email: "a@b.co", delivery_channel: "telegram", service: "website", description: "I need a website", slot_id: "11111111-1111-4111-8111-111111111111", t: NOW - 10_000, website: "", client_key: "key-12345678", ...o });
+const booking = (o: Record<string, unknown> = {}) => ({ name: "Abel", email: "a@b.co", contact_method: "email", delivery_channel: "telegram", service: "website", description: "I need a website", slot_id: "11111111-1111-4111-8111-111111111111", t: NOW - 10_000, website: "", client_key: "key-12345678", ...o });
 
 test("CORS: unlisted origin is refused; listed origin is echoed; no wildcard", async () => {
   const { deps } = make();
@@ -86,10 +86,35 @@ test("valid booking: saved, honest response, hashed IP only, notifications run i
   assert.equal("notified" in j, false, "response must not claim notifications were sent");
   const create = m.calls.find((c) => c.fn === "create_booking_v1")!;
   assert.equal((create.args.p as Record<string, unknown>).delivery_channel, "telegram");
+  assert.equal((create.args.p as Record<string, unknown>).contact_method, "email");
   assert.match(String(create.args.p_ip_hash), /^[0-9a-f]{32}$/);
   assert.equal(JSON.stringify(m.calls).includes("203.0.113.7"), false, "raw IP must never be sent to the database");
   await Promise.all(m.bg);
   assert.ok(m.calls.some((c) => c.fn === "claim_notifications_v1"), "dispatch was started after saving");
+});
+
+
+test("booking contact method is validated and stored separately from owner notification channel", async () => {
+  const telegram = make();
+  const tr = await submitBooking(telegram.deps)(post(booking({ email: "", contact_method: "telegram", telegram_username: "@client_123", delivery_channel: "whatsapp" })));
+  assert.equal(tr.status, 200);
+  const tp = telegram.calls.find((c) => c.fn === "create_booking_v1")!.args.p as Record<string, unknown>;
+  assert.equal(tp.contact_method, "telegram");
+  assert.equal(tp.telegram_username, "client_123");
+  assert.equal(tp.delivery_channel, "telegram");
+
+  const whatsapp = make();
+  const wr = await submitBooking(whatsapp.deps)(post(booking({ email: "", contact_method: "whatsapp", phone: "+251912345678" })));
+  assert.equal(wr.status, 200);
+  const wp = whatsapp.calls.find((c) => c.fn === "create_booking_v1")!.args.p as Record<string, unknown>;
+  assert.equal(wp.contact_method, "whatsapp");
+  assert.equal(wp.phone, "+251912345678");
+  assert.equal(wp.whatsapp, "+251912345678");
+
+  const invalid = make();
+  const ir = await submitBooking(invalid.deps)(post(booking({ email: "", contact_method: "whatsapp", phone: "0912345678" })));
+  assert.equal(ir.status, 422);
+  assert.equal(((await ir.json()) as any).field, "phone");
 });
 
 test("duplicate booking is acknowledged without dispatching again", async () => {
@@ -138,13 +163,16 @@ test("analytics: DNT/GPC respected, invalid events rejected, no raw IP/UA stored
 });
 
 // ---------------- notifications ----------------
-const B = { reference: "DB-ABCDEF12", name: "Abel <b>X</b>", business: "Shop & Co", email: "a@b.co", whatsapp: "+251912345678", service: "website", budget: "500-1500", description: "Need <script>alert(1)</script> a site\nplease" };
+const B = { reference: "DB-ABCDEF12", name: "Abel <b>X</b>", business: "Shop & Co", email: "a@b.co", whatsapp: "+251912345678", phone: "+251912345678", contact_method: "whatsapp", service: "website", budget: "500-1500", description: "Need <script>alert(1)</script> a site\nplease" };
 const tgEnv = { TELEGRAM_BOT_TOKEN: "123456:SECRET-TOKEN", TELEGRAM_OWNER_CHAT_ID: "987654321" };
 const waEnv = { WHATSAPP_ACCESS_TOKEN: "EAAG-SECRET", WHATSAPP_PHONE_NUMBER_ID: "1122334455", WHATSAPP_OWNER_NUMBER: "+251 90 238 9561", WHATSAPP_TEMPLATE_NAME: "new_booking", WHATSAPP_TEMPLATE_LANG: "en", WHATSAPP_PAID_MESSAGING_APPROVED: "true" };
 
 test("Telegram text escapes HTML; WhatsApp params are single-line", () => {
   const t = telegramText(B);
   assert.equal(t.includes("<script>"), false); assert.ok(t.includes("&lt;script&gt;")); assert.ok(t.includes("Shop &amp; Co"));
+  assert.ok(t.includes("Preferred contact: whatsapp") && t.includes("Phone: +251912345678"));
+  const tg = telegramText({ ...B, contact_method: "telegram", email: null, phone: null, whatsapp: null, telegram_username: "client_123" });
+  assert.ok(tg.includes("Preferred contact: telegram") && tg.includes("Telegram: @client_123"));
   assert.equal(waParam("a\nb\t  c"), "a b c"); assert.equal(waParam(""), "-");
 });
 

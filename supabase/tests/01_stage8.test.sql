@@ -137,11 +137,11 @@ commit;
 -- D. Service role: bookings, feedback, analytics, rate limits
 -- =============================================================================
 begin; select t.as_service();
-select t.eq($q$select (public.create_booking_v1('{"name":"Abel Tester","business":"Test Co","email":"Abel@Example.com","whatsapp":"+251 91 234 5678","service":"website","budget":"500-1500","description":"I need a new website for my shop."}'::jsonb, 'iphash1', 'clientkey0001'))->>'ok'$q$, 'true', 'D1 valid booking is stored');
+select t.eq($q$select (public.create_booking_v1('{"name":"Abel Tester","business":"Test Co","email":"Abel@Example.com","whatsapp":"+251 91 234 5678","phone":"+251 91 234 5678","contact_method":"whatsapp","service":"website","budget":"500-1500","description":"I need a new website for my shop."}'::jsonb, 'iphash1', 'clientkey0001'))->>'ok'$q$, 'true', 'D1 valid booking is stored');
 select t.eq($q$select reference ~ '^DB-[0-9A-F]{8}$' from public.bookings$q$, 'true', 'D2 booking gets a DB-XXXXXXXX reference');
 select t.eq($q$select email || '|' || whatsapp from public.bookings$q$, 'abel@example.com|+251912345678', 'D3 email lower-cased, whatsapp normalised');
 select t.rows('select 1 from public.notification_deliveries where status = $$pending$$', 1, 'D4 only the selected Telegram delivery row is created, pending');
-select t.eq($q$select (public.create_booking_v1('{"name":"Abel Tester","email":"abel@example.com","whatsapp":"+251912345678","service":"website","description":"I  need a NEW website   for my shop."}'::jsonb))->>'duplicate'$q$, 'true', 'D5 same request re-sent (different case/spacing) is deduplicated');
+select t.eq($q$select (public.create_booking_v1('{"name":"Abel Tester","email":"abel@example.com","whatsapp":"+251912345678","phone":"+251912345678","contact_method":"whatsapp","service":"website","description":"I  need a NEW website   for my shop."}'::jsonb))->>'duplicate'$q$, 'true', 'D5 same request re-sent (different case/spacing) is deduplicated');
 select t.eq($q$select (public.create_booking_v1('{"name":"Other","email":"zzz@example.com","service":"other","description":"completely different text here"}'::jsonb, null, 'clientkey0001'))->>'duplicate'$q$, 'true', 'D6 the same client_key is idempotent');
 select t.rows('select 1 from public.bookings', 1, 'D7 only one booking row exists after 3 submissions');
 select t.rows('select 1 from public.notification_deliveries', 1, 'D8 duplicates create no extra notifications');
@@ -150,6 +150,12 @@ select t.eq($q$select (public.create_booking_v1('{"name":"","email":"a@b.co","se
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"not-an-email","service":"other","description":"0123456789"}'::jsonb))->>'field'$q$, 'email', 'D11 bad email rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","service":"other","description":"0123456789"}'::jsonb))->>'error'$q$, 'contact_required', 'D12 email or WhatsApp is required');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","whatsapp":"0912345","service":"other","description":"0123456789"}'::jsonb))->>'field'$q$, 'whatsapp', 'D13 non-international WhatsApp rejected');
+select t.eq($q$select (public.create_booking_v1('{"name":"Telegram Client","contact_method":"telegram","telegram_username":"client_123","service":"other","description":"Please contact me on Telegram."}'::jsonb))->>'ok'$q$, 'true', 'D14 Telegram contact can be saved without email or phone');
+select t.eq($q$select contact_method || '|' || telegram_username from public.bookings where name='Telegram Client'$q$, 'telegram|client_123', 'D15 Telegram preference and username are stored separately');
+select t.eq($q$select (public.create_booking_v1('{"name":"WhatsApp Client","contact_method":"whatsapp","phone":"+251912345678","service":"other","description":"Please contact me on WhatsApp."}'::jsonb))->>'ok'$q$, 'true', 'D16 WhatsApp contact can be saved using the E.164 phone field');
+select t.eq($q$select contact_method || '|' || phone from public.bookings where name='WhatsApp Client'$q$, 'whatsapp|+251912345678', 'D17 WhatsApp preference and international phone are stored');
+delete from public.notification_deliveries where booking_id in (select id from public.bookings where name in ('Telegram Client','WhatsApp Client'));
+delete from public.bookings where name in ('Telegram Client','WhatsApp Client');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"hacking","description":"0123456789"}'::jsonb))->>'field'$q$, 'service', 'D14 unknown service rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","delivery_channel":"fax","service":"other","description":"0123456789"}'::jsonb))->>'field'$q$, 'delivery_channel', 'D14b unknown notification channel rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","description":"short"}'::jsonb))->>'field'$q$, 'description', 'D15 too-short description rejected');
@@ -157,8 +163,8 @@ select t.eq($q$select (public.create_booking_v1(jsonb_build_object('name','A','e
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","budget":"a million","description":"0123456789"}'::jsonb))->>'field'$q$, 'budget', 'D17 unknown budget rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","description":"bad\u0001control"}'::jsonb))->>'ok'$q$, 'false', 'D18 control characters rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","description":"0123456789"}'::jsonb, null, 'bad key!'))->>'field'$q$, 'client_key', 'D19 malformed client_key rejected');
-select t.rows('select 1 from public.bookings', 2, 'D20 rejected submissions stored nothing');
-select t.errs($q$insert into public.bookings (reference,name,service,description,dedupe_hash) values ('Z','z','other','0123456789','h')$q$, '23514', 'D21 table constraint: a booking needs email or WhatsApp');
+select t.rows('select 1 from public.bookings', 2, 'D20 contact-method test fixtures are cleaned; rejected submissions store nothing');
+select t.errs($q$insert into public.bookings (reference,name,service,description,dedupe_hash) values ('Z','z','other','0123456789','h')$q$, '23514', 'D21 table constraint: a booking needs its selected contact detail');
 
 select t.eq($q$select (public.create_feedback_v1('{"name":"Sam","category":"idea","message":"Please add a dark mode toggle."}'::jsonb, 'iphash1', 'fbkey000001'))->>'ok'$q$, 'true', 'D22 valid feedback is stored');
 select t.eq($q$select (public.create_feedback_v1('{"category":"idea","message":"Another one entirely"}'::jsonb))->>'ok'$q$, 'true', 'D23 anonymous feedback (no name/email) is accepted');
