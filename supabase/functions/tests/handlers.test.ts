@@ -96,7 +96,7 @@ test("valid booking: saved, honest response, hashed IP only, notifications run i
 
 test("booking contact method is validated and stored separately from owner notification channel", async () => {
   const telegram = make();
-  const tr = await submitBooking(telegram.deps)(post(booking({ email: "", contact_method: "telegram", telegram_username: "@client_123" })));
+  const tr = await submitBooking(telegram.deps)(post(booking({ email: "", contact_method: "telegram", telegram_username: "@client_123", delivery_channel: "whatsapp" })));
   assert.equal(tr.status, 200);
   const tp = telegram.calls.find((c) => c.fn === "create_booking_v1")!.args.p as Record<string, unknown>;
   assert.equal(tp.contact_method, "telegram");
