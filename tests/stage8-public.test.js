@@ -100,6 +100,11 @@ async function newPage(browser, o) {
     // booking: client validation, then success, then failure messages
     await page.goto(URL_ + '#book'); await page.waitForTimeout(600);
     const f = '#s8-booking';
+    await page.selectOption(f + ' [name=contact_method]', 'telegram');
+    ok(await page.isVisible(f + ' [data-contact-field=telegram]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'Telegram preference shows only the username field');
+    await page.selectOption(f + ' [name=contact_method]', 'whatsapp');
+    ok(await page.isVisible(f + ' [data-contact-field=whatsapp]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'WhatsApp preference shows the phone and country-code fields');
+    await page.selectOption(f + ' [name=contact_method]', 'email');
     await page.click(f + ' button[type=submit]'); 
     ok(/name/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client validation blocks an empty booking (nothing sent)');
     await page.fill(f + ' [name=name]', 'Abel'); await page.fill(f + ' [name=description]', 'Need a site');
@@ -122,12 +127,12 @@ async function newPage(browser, o) {
   // ---- 3. failure honesty + other states
   { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true, submit: { s: 503, j: { ok: false, error: 'unavailable' } } });
     await page.goto(URL_ + '#book'); await page.waitForTimeout(500);
-    await page.fill('#s8-booking [name=name]', 'Abel'); await page.fill('#s8-booking [name=email]', 'abel@example.com'); await page.selectOption('#s8-booking [name=service]', 'other'); await page.fill('#s8-booking [name=description]', 'A description that is long enough.');
+    await page.fill('#s8-booking [name=name]', 'Abel'); await page.selectOption('#s8-booking [name=contact_method]', 'whatsapp'); await page.selectOption('#s8-booking [name=country_code]', '+251'); await page.fill('#s8-booking [name=phone]', '0912345678'); await page.selectOption('#s8-booking [name=service]', 'other'); await page.fill('#s8-booking [name=description]', 'A description that is long enough.');
     await page.fill('#s8-booking [name=slot_date]', new Date(Date.now()+3*86400000).toISOString().slice(0,10));
     await page.waitForFunction(() => document.querySelector('#s8-booking [name=slot_id]').options.length > 1);
     await page.selectOption('#s8-booking [name=slot_id]', '11111111-1111-4111-8111-111111111111');
     await page.click('#s8-booking button[type=submit]'); await page.waitForFunction(() => /Nothing was saved/.test(document.querySelector('#s8-booking [data-s8-status]').textContent), null, { timeout: 8000 });
-    ok(log.posts[0]?.body.delivery_channel === undefined, "public visitors cannot choose the owner's alert destination");
+    ok(log.posts[0]?.body.delivery_channel === undefined && log.posts[0]?.body.contact_method === 'whatsapp' && log.posts[0]?.body.phone === '+251912345678', "WhatsApp contact is normalized while owner alert routing stays private");
     ok(true, 'server failure tells the visitor nothing was saved (no false success)');
     ok(await page.inputValue('#s8-booking [name=name]') === 'Abel', 'the visitor’s text is kept after a failure so they can retry');
     await ctx.close(); }
