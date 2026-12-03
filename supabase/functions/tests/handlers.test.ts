@@ -93,6 +93,30 @@ test("valid booking: saved, honest response, hashed IP only, notifications run i
   assert.ok(m.calls.some((c) => c.fn === "claim_notifications_v1"), "dispatch was started after saving");
 });
 
+
+test("booking contact method is validated and stored separately from owner notification channel", async () => {
+  const telegram = make();
+  const tr = await submitBooking(telegram.deps)(post(booking({ email: "", contact_method: "telegram", telegram_username: "@client_123" })));
+  assert.equal(tr.status, 200);
+  const tp = telegram.calls.find((c) => c.fn === "create_booking_v1")!.args.p as Record<string, unknown>;
+  assert.equal(tp.contact_method, "telegram");
+  assert.equal(tp.telegram_username, "client_123");
+  assert.equal(tp.delivery_channel, "telegram");
+
+  const whatsapp = make();
+  const wr = await submitBooking(whatsapp.deps)(post(booking({ email: "", contact_method: "whatsapp", phone: "+251912345678" })));
+  assert.equal(wr.status, 200);
+  const wp = whatsapp.calls.find((c) => c.fn === "create_booking_v1")!.args.p as Record<string, unknown>;
+  assert.equal(wp.contact_method, "whatsapp");
+  assert.equal(wp.phone, "+251912345678");
+  assert.equal(wp.whatsapp, "+251912345678");
+
+  const invalid = make();
+  const ir = await submitBooking(invalid.deps)(post(booking({ email: "", contact_method: "whatsapp", phone: "0912345678" })));
+  assert.equal(ir.status, 422);
+  assert.equal(((await ir.json()) as any).field, "phone");
+});
+
 test("duplicate booking is acknowledged without dispatching again", async () => {
   const m = make({ rpc: (fn: string) => ({ data: fn === "check_rate_limit_v1" ? true : { ok: true, duplicate: true, reference: "DB-OLD00001" }, error: null }) });
   const j = await (await submitBooking(m.deps)(post(booking()))).json() as any;
