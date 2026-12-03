@@ -36,10 +36,8 @@ export function submitBooking(deps: Deps): Handler {
       // Pretend success so bots learn nothing. Nothing is stored.
       return json({ ok: true, saved: true, reference: "DB-00000000", duplicate: false }, 200, cors);
     }
-    const deliveryChannel = str(b.delivery_channel, 20);
-    if (deliveryChannel !== "telegram" && deliveryChannel !== "whatsapp") {
-      return json({ ok: false, error: "invalid", field: "delivery_channel", reason: "invalid" }, 422, cors);
-    }
+    // Owner alerts use the configured private Telegram inbox; visitors cannot choose the owner's notification destination.
+    const deliveryChannel = "telegram";
     const contactMethod = str(b.contact_method, 20);
     const phone = str(b.phone, 40);
     const telegramUsername = str(b.telegram_username, 33).replace(/^@/, "");
