@@ -55,3 +55,9 @@
 .project-card:hover .project-art .project-cover { transform:scale(1.045); filter:saturate(1.12) brightness(1.08); }
 .project-art:after { z-index:1; background:linear-gradient(180deg,rgba(4,5,8,.02) 35%,rgba(4,5,8,.38)); }
 @media(prefers-reduced-motion:reduce){.project-art .project-cover{transition:none!important}}
+
+
+/* Owner-approved preview polish: remove auxiliary rails and progress chrome without affecting page navigation. */
+.s7-rail,
+.scroll-progress,
+.s7-reel-meta { display: none !important; }
