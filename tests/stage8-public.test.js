@@ -127,7 +127,7 @@ async function newPage(browser, o) {
     await page.waitForFunction(() => document.querySelector('#s8-booking [name=slot_id]').options.length > 1);
     await page.selectOption('#s8-booking [name=slot_id]', '11111111-1111-4111-8111-111111111111');
     await page.click('#s8-booking button[type=submit]'); await page.waitForFunction(() => /Nothing was saved/.test(document.querySelector('#s8-booking [data-s8-status]').textContent), null, { timeout: 8000 });
-    ok(log.posts[0]?.body.delivery_channel === undefined, 'public visitors cannot choose the owner's alert destination');
+    ok(log.posts[0]?.body.delivery_channel === undefined, "public visitors cannot choose the owner's alert destination");
     ok(true, 'server failure tells the visitor nothing was saved (no false success)');
     ok(await page.inputValue('#s8-booking [name=name]') === 'Abel', 'the visitor’s text is kept after a failure so they can retry');
     await ctx.close(); }
