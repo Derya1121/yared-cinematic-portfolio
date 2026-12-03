@@ -119,8 +119,8 @@
   function fnUrl(n) { return BASE + '/functions/v1/' + n; }
   function rid() { var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   var MSG = {
-    name: 'Please enter your name.', delivery_channel: 'Choose Telegram or WhatsApp for the booking notification.', email: 'That email address does not look right.', whatsapp: 'Use international format, e.g. +251912345678.',
-    service: 'Please choose a service.', slot_id: 'Choose an available date and time.', slot_unavailable: 'That time was just booked. Please choose another slot.', rating: 'Choose a rating from 1 to 5.', description: 'Please describe what you need (at least 10 characters).', contact_required: 'Add an email or a WhatsApp number so I can reply.',
+    name: 'Please enter your name.', delivery_channel: 'Choose where your private booking alerts should be sent.', contact_method: 'Choose how you would like to be contacted.', email: 'That email address does not look right.', phone: 'Enter a valid phone number with its country code.', telegram_username: 'Enter a valid Telegram username (5–32 letters, numbers or underscores).',
+    service: 'Please choose a service.', slot_id: 'Choose an available date and time.', slot_unavailable: 'That time was just booked. Please choose another slot.', rating: 'Choose a rating from 1 to 5.', description: 'Please describe what you need (at least 10 characters).', contact_required: 'Please complete the contact detail for your selected method.',
     message: 'Please write a message (at least 5 characters).', category: 'Please choose a topic.', budget: 'Please pick a budget option.'
   };
   function setupForm(form, fn, kind) {
@@ -138,6 +138,35 @@
     }).catch(function () { /* stays NOT LIVE */ });
     form.addEventListener('focusin', function () { if (!firstTouch) firstTouch = Date.now(); });
     if (kind === 'booking') {
+      var methodField = form.elements.contact_method;
+      var contactGroups = qa('[data-contact-field]', form);
+      function syncContactMethod() {
+        var method = methodField && methodField.value;
+        contactGroups.forEach(function (group) {
+          var active = group.getAttribute('data-contact-field') === method;
+          group.hidden = !active;
+          qa('input,select', group).forEach(function (input) {
+            input.disabled = !active;
+            input.required = active && (input.name === 'email' || input.name === 'telegram_username' || input.name === 'phone');
+          });
+        });
+      }
+      if (methodField) {
+        methodField.addEventListener('change', syncContactMethod);
+        syncContactMethod();
+      }
+      var countrySelect = form.elements.country_code;
+      if (countrySelect) {
+        var region = '';
+        try {
+          var tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+          var tzRegions = { 'Africa/Addis_Ababa':'ET','Africa/Nairobi':'KE','Africa/Kampala':'UG','Africa/Dar_es_Salaam':'TZ','Africa/Lagos':'NG','Africa/Cairo':'EG','Africa/Johannesburg':'ZA','Europe/London':'GB','Europe/Berlin':'DE','Europe/Paris':'FR','Europe/Rome':'IT','Europe/Madrid':'ES','Europe/Amsterdam':'NL','Asia/Dubai':'AE','Asia/Riyadh':'SA','Asia/Kolkata':'IN','Asia/Tokyo':'JP','Asia/Seoul':'KR','Asia/Singapore':'SG','Asia/Shanghai':'CN','Australia/Sydney':'AU','Pacific/Auckland':'NZ','America/New_York':'US','America/Chicago':'US','America/Denver':'US','America/Los_Angeles':'US','America/Toronto':'CA','America/Sao_Paulo':'BR' };
+          region = tzRegions[tz] || '';
+          if (!region) { var lang = (navigator.language || '').match(/-([A-Z]{2})$/); region = lang ? lang[1] : ''; }
+        } catch (e) {}
+        var option = qa('option[data-region]', countrySelect).find(function (o) { return o.getAttribute('data-region') === region; });
+        if (option) countrySelect.value = option.value;
+      }
       var dateField = form.elements.slot_date, serviceField = form.elements.service, slotField = form.elements.slot_id;
       if (dateField) dateField.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
       function loadSlots() {
@@ -161,12 +190,18 @@
       var d = {}; qa('input, select, textarea', form).forEach(function (el) { if (el.name) d[el.name] = el.value.trim(); });
       var err = null, bad = null;
       if (kind === 'booking') {
-        if (!d.name) err = 'name'; else if (d.delivery_channel !== 'telegram' && d.delivery_channel !== 'whatsapp') err = 'delivery_channel'; else if (!d.email && !d.whatsapp) err = 'contact_required';
-        else if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) err = 'email';
-        else if (d.whatsapp && !/^\+[1-9][0-9\s().-]{7,18}$/.test(d.whatsapp)) err = 'whatsapp';
+        d.telegram_username = (d.telegram_username || '').replace(/^@/, '');
+        d.phone = d.phone ? (d.country_code || '+251') + d.phone.replace(/\D/g, '').replace(/^0+/, '') : '';
+        if (!d.name) err = 'name';
+        else if (!['email','telegram','whatsapp'].includes(d.contact_method)) err = 'contact_method';
+        else if (d.contact_method === 'email' && !d.email) err = 'contact_required';
+        else if (d.contact_method === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) err = 'email';
+        else if (d.contact_method === 'telegram' && !/^[A-Za-z0-9_]{5,32}$/.test(d.telegram_username)) err = 'telegram_username';
+        else if (d.contact_method === 'whatsapp' && !/^\+[1-9][0-9]{7,14}$/.test(d.phone)) err = 'phone';
+        else if (d.delivery_channel !== 'telegram' && d.delivery_channel !== 'whatsapp') err = 'delivery_channel';
         else if (!d.service) err = 'service'; else if (!d.slot_id) err = 'slot_id'; else if (d.description.length < 10) err = 'description';
       } else if (!['1','2','3','4','5'].includes(d.rating)) err = 'rating'; else if (d.message.length < 5) err = 'message';
-      if (err) { bad = err === 'contact_required' ? 'email' : err; status.textContent = MSG[err]; status.className = 's8-status is-error'; var f = form.elements[bad]; if (f && f.focus) f.focus(); return; }
+      if (err) { bad = err === 'contact_required' ? (d.contact_method === 'telegram' ? 'telegram_username' : d.contact_method === 'whatsapp' ? 'phone' : 'email') : err; status.textContent = MSG[err]; status.className = 's8-status is-error'; var f = form.elements[bad]; if (f && f.focus) f.focus(); return; }
       btn.disabled = true; status.className = 's8-status'; status.textContent = 'Sending…';
       // The server treats a form completed in under ~3 s as automated. Autofill can beat that, so wait it out.
       var wait = Math.max(0, 3500 - (Date.now() - (firstTouch || Date.now())));
@@ -183,9 +218,9 @@
               status.className = 's8-status is-error'; status.textContent = MSG[o.j.reason === 'contact_required' ? 'contact_required' : o.j.field] || 'Please check the form and try again.';
               var g = o.j.field && form.elements[o.j.field]; if (g && g.focus) g.focus();
             } else if (o.s === 429) { status.className = 's8-status is-error'; status.textContent = 'Too many requests from this connection. Nothing was saved. Please try again later.'; }
-            else { status.className = 's8-status is-error'; status.textContent = 'Nothing was saved. Please try again, or use Email, WhatsApp or Telegram below.'; }
+            else { status.className = 's8-status is-error'; status.textContent = 'Nothing was saved. Please try again, or contact me using the details below.'; }
           })
-          .catch(function () { status.className = 's8-status is-error'; status.textContent = 'Nothing was saved (network problem). Please try again, or use Email, WhatsApp or Telegram below.'; })
+          .catch(function () { status.className = 's8-status is-error'; status.textContent = 'Nothing was saved (network problem). Please try again, or contact me using the details below.'; })
           .then(function () { btn.disabled = false; });
       }, wait);
     });
