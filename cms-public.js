@@ -148,6 +148,7 @@
           qa('input,select', group).forEach(function (input) {
             input.disabled = !active;
             input.required = active && (input.name === 'email' || input.name === 'telegram_username' || input.name === 'phone');
+            if (!active && input.name !== 'country_code') input.value = '';
           });
         });
       }
