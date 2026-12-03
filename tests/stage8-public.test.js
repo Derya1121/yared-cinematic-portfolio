@@ -105,7 +105,9 @@ async function newPage(browser, o) {
     ok(await page.inputValue(f + ' [name=country_code]') === '+251', 'device time zone preselects Ethiopia country code');
     await page.selectOption(f + ' [name=contact_method]', 'telegram');
     ok(await page.isVisible(f + ' [data-contact-field=telegram]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'Telegram preference shows only the username field');
+    await page.fill(f + ' [name=telegram_username]', '@temp_client');
     await page.selectOption(f + ' [name=contact_method]', 'whatsapp');
+    ok(await page.inputValue(f + ' [name=telegram_username]') === '', 'switching contact methods clears hidden personal details');
     ok(await page.isVisible(f + ' [data-contact-field=whatsapp]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'WhatsApp preference shows the phone and country-code fields');
     await page.selectOption(f + ' [name=contact_method]', 'email');
     await page.click(f + ' button[type=submit]'); 
