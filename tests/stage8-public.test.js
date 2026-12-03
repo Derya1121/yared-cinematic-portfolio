@@ -18,7 +18,9 @@ const SITE = {
   ], testimonials: [] };
 
 async function newPage(browser, o) {
-  const ctx = await browser.newContext({ viewport: o.vp || { width: 1280, height: 800 }, reducedMotion: o.reduced ? 'reduce' : 'no-preference', extraHTTPHeaders: o.dnt ? { DNT: '1' } : {} });
+  const contextOptions = { viewport: o.vp || { width: 1280, height: 800 }, reducedMotion: o.reduced ? 'reduce' : 'no-preference', extraHTTPHeaders: o.dnt ? { DNT: '1' } : {} };
+  if (o.timezoneId) contextOptions.timezoneId = o.timezoneId;
+  const ctx = await browser.newContext(contextOptions);
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
   if (o.dnt) await ctx.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }));
   const page = await ctx.newPage(); const log = { errors: [], external: [], posts: [], beacons: [] };
@@ -67,7 +69,7 @@ async function newPage(browser, o) {
     await ctx.close(); }
 
   // ---- 2. configured + mocked backend
-  { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true });
+  { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true, timezoneId: 'Africa/Addis_Ababa' });
     ok(log.errors.length === 0, 'configured: no console/page errors ' + JSON.stringify(log.errors));
     ok((await page.textContent('.hero h1')).includes('I BUILD WHAT MATTERS'), 'CMS text reaches the hero headline');
     ok(await page.$$eval('.hero h1 .line', l => l.length) === 2, 'hero headline keeps its animated line structure after CMS text');
@@ -99,7 +101,6 @@ async function newPage(browser, o) {
     ok(log.beacons.every(b => !('email' in b) && !('name' in b)), 'analytics payloads carry no personal fields');
     // booking: client validation, then success, then failure messages
     await page.goto(URL_ + '#book'); await page.waitForTimeout(600);
-    await page.emulateTimezone('Africa/Addis_Ababa'); await page.reload(); await page.waitForTimeout(600);
     const f = '#s8-booking';
     ok(await page.inputValue(f + ' [name=country_code]') === '+251', 'device time zone preselects Ethiopia country code');
     await page.selectOption(f + ' [name=contact_method]', 'telegram');
