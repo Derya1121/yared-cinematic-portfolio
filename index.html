@@ -171,11 +171,73 @@
           <fieldset class="s8-fields" data-s8-fields disabled>
             <label>Your name<input name="name" autocomplete="name" maxlength="100" required></label>
             <label>Business <small>(optional)</small><input name="business" autocomplete="organization" maxlength="120"></label>
-            <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" inputmode="email"></label>
-            <label>WhatsApp <small>(with country code)</small><input name="whatsapp" type="tel" autocomplete="tel" maxlength="24" placeholder="+251…" inputmode="tel"></label>
-            <label>Where should I send the booking notification?<select name="delivery_channel" required>
-              <option value="">Choose Telegram or WhatsApp</option><option value="telegram">Telegram — send to my Telegram inbox</option>
-              <option value="whatsapp">WhatsApp — send to my WhatsApp inbox</option></select></label>
+            <label class="s8-wide">How would you prefer me to contact you?
+              <select name="contact_method" required>
+                <option value="email" selected>Email</option>
+                <option value="telegram">Telegram</option>
+                <option value="whatsapp">WhatsApp</option>
+              </select>
+            </label>
+            <label class="s8-contact-field" data-contact-field="email">Email address
+              <input name="email" type="email" autocomplete="email" maxlength="254" inputmode="email" required placeholder="you@example.com">
+            </label>
+            <label class="s8-contact-field" data-contact-field="telegram" hidden>Telegram username
+              <input name="telegram_username" type="text" autocomplete="off" maxlength="33" placeholder="@username" pattern="@?[A-Za-z0-9_]{5,32}">
+              <small>Enter your Telegram username, not a password or verification code.</small>
+            </label>
+            <div class="s8-contact-field s8-phone-group" data-contact-field="whatsapp" hidden>
+              <label for="s8-country-code">Country code</label>
+              <select id="s8-country-code" name="country_code" autocomplete="tel-country-code">
+                <option value="+251" data-region="ET">Ethiopia (+251)</option>
+                <option value="+1" data-region="US">United States / Canada (+1)</option>
+                <option value="+44" data-region="GB">United Kingdom (+44)</option>
+                <option value="+61" data-region="AU">Australia (+61)</option>
+                <option value="+91" data-region="IN">India (+91)</option>
+                <option value="+971" data-region="AE">United Arab Emirates (+971)</option>
+                <option value="+966" data-region="SA">Saudi Arabia (+966)</option>
+                <option value="+49" data-region="DE">Germany (+49)</option>
+                <option value="+33" data-region="FR">France (+33)</option>
+                <option value="+39" data-region="IT">Italy (+39)</option>
+                <option value="+34" data-region="ES">Spain (+34)</option>
+                <option value="+31" data-region="NL">Netherlands (+31)</option>
+                <option value="+46" data-region="SE">Sweden (+46)</option>
+                <option value="+47" data-region="NO">Norway (+47)</option>
+                <option value="+41" data-region="CH">Switzerland (+41)</option>
+                <option value="+81" data-region="JP">Japan (+81)</option>
+                <option value="+82" data-region="KR">South Korea (+82)</option>
+                <option value="+86" data-region="CN">China (+86)</option>
+                <option value="+65" data-region="SG">Singapore (+65)</option>
+                <option value="+60" data-region="MY">Malaysia (+60)</option>
+                <option value="+62" data-region="ID">Indonesia (+62)</option>
+                <option value="+63" data-region="PH">Philippines (+63)</option>
+                <option value="+66" data-region="TH">Thailand (+66)</option>
+                <option value="+55" data-region="BR">Brazil (+55)</option>
+                <option value="+52" data-region="MX">Mexico (+52)</option>
+                <option value="+27" data-region="ZA">South Africa (+27)</option>
+                <option value="+234" data-region="NG">Nigeria (+234)</option>
+                <option value="+254" data-region="KE">Kenya (+254)</option>
+                <option value="+256" data-region="UG">Uganda (+256)</option>
+                <option value="+255" data-region="TZ">Tanzania (+255)</option>
+                <option value="+20" data-region="EG">Egypt (+20)</option>
+                <option value="+212" data-region="MA">Morocco (+212)</option>
+                <option value="+233" data-region="GH">Ghana (+233)</option>
+                <option value="+250" data-region="RW">Rwanda (+250)</option>
+                <option value="+351" data-region="PT">Portugal (+351)</option>
+                <option value="+48" data-region="PL">Poland (+48)</option>
+                <option value="+90" data-region="TR">Türkiye (+90)</option>
+                <option value="+972" data-region="IL">Israel (+972)</option>
+                <option value="+7" data-region="RU">Russia / Kazakhstan (+7)</option>
+                <option value="+64" data-region="NZ">New Zealand (+64)</option>
+              </select>
+              <label for="s8-phone">WhatsApp phone number</label>
+              <input id="s8-phone" name="phone" type="tel" autocomplete="tel-national" maxlength="18" inputmode="tel" placeholder="912 345 678">
+              <small>Country code is preselected from your device region when available. You can change it.</small>
+            </div>
+            <label class="s8-wide">Where should booking alerts be delivered to you?
+              <select name="delivery_channel" required>
+                <option value="">Choose your private alert inbox</option><option value="telegram">Telegram — my owner inbox</option>
+                <option value="whatsapp">WhatsApp — my owner inbox</option></select>
+            </label>
             <label>Service<select name="service" required>
               <option value="">Choose one</option><option value="website">Website / digital product</option>
               <option value="ai-assistant">AI software / assistant</option><option value="automation">Business automation</option>
@@ -187,7 +249,7 @@
               <option value="1500-5000">$1,500–5,000</option><option value="5000-plus">$5,000+</option><option value="unsure">Not sure yet</option></select></label>
             <label class="s8-wide">What do you need?<textarea name="description" rows="5" maxlength="2000" required></textarea></label>
             <div class="s8-hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-            <p class="s8-hint s8-wide">Give an email or a WhatsApp number so I can reply.</p>
+            <p class="s8-hint s8-wide">Your contact choice is used only to respond to this request. Booking alerts are sent separately to your selected owner inbox.</p>
             <button class="button button-gold s8-submit" type="submit">Send request</button>
           </fieldset>
           <p class="s8-status" role="status" aria-live="polite" data-s8-status></p>
