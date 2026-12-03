@@ -163,13 +163,16 @@ test("analytics: DNT/GPC respected, invalid events rejected, no raw IP/UA stored
 });
 
 // ---------------- notifications ----------------
-const B = { reference: "DB-ABCDEF12", name: "Abel <b>X</b>", business: "Shop & Co", email: "a@b.co", whatsapp: "+251912345678", service: "website", budget: "500-1500", description: "Need <script>alert(1)</script> a site\nplease" };
+const B = { reference: "DB-ABCDEF12", name: "Abel <b>X</b>", business: "Shop & Co", email: "a@b.co", whatsapp: "+251912345678", phone: "+251912345678", contact_method: "whatsapp", service: "website", budget: "500-1500", description: "Need <script>alert(1)</script> a site\nplease" };
 const tgEnv = { TELEGRAM_BOT_TOKEN: "123456:SECRET-TOKEN", TELEGRAM_OWNER_CHAT_ID: "987654321" };
 const waEnv = { WHATSAPP_ACCESS_TOKEN: "EAAG-SECRET", WHATSAPP_PHONE_NUMBER_ID: "1122334455", WHATSAPP_OWNER_NUMBER: "+251 90 238 9561", WHATSAPP_TEMPLATE_NAME: "new_booking", WHATSAPP_TEMPLATE_LANG: "en", WHATSAPP_PAID_MESSAGING_APPROVED: "true" };
 
 test("Telegram text escapes HTML; WhatsApp params are single-line", () => {
   const t = telegramText(B);
   assert.equal(t.includes("<script>"), false); assert.ok(t.includes("&lt;script&gt;")); assert.ok(t.includes("Shop &amp; Co"));
+  assert.ok(t.includes("Preferred contact: whatsapp") && t.includes("Phone: +251912345678"));
+  const tg = telegramText({ ...B, contact_method: "telegram", email: null, phone: null, whatsapp: null, telegram_username: "client_123" });
+  assert.ok(tg.includes("Preferred contact: telegram") && tg.includes("Telegram: @client_123"));
   assert.equal(waParam("a\nb\t  c"), "a b c"); assert.equal(waParam(""), "-");
 });
 
