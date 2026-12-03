@@ -10,6 +10,10 @@ set phone = coalesce(phone, whatsapp),
 where phone is null or contact_method is null;
 
 alter table public.bookings drop constraint if exists bookings_check;
+alter table public.bookings drop constraint if exists bookings_contact_method_check;
+alter table public.bookings drop constraint if exists bookings_phone_format_check;
+alter table public.bookings drop constraint if exists bookings_telegram_username_check;
+alter table public.bookings drop constraint if exists bookings_contact_details_check;
 alter table public.bookings
   add constraint bookings_contact_method_check
   check (contact_method in ('email','telegram','whatsapp'));
