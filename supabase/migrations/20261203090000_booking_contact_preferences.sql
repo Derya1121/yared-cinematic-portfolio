@@ -53,7 +53,7 @@ begin
  if v_method='whatsapp' and (v_phone is null or v_phone !~ '^\+[1-9][0-9]{7,14}$') then
    return jsonb_build_object('ok',false,'field',case when p->>'contact_method' is null then 'whatsapp' else 'phone' end,'error','invalid');
  end if;
- v_wa:=case when v_method='whatsapp' then v_phone else null end;
+ v_wa:=case when v_method='whatsapp' or p->>'contact_method' is null then v_phone else null end;
  if v_channel not in ('telegram','whatsapp') then return jsonb_build_object('ok',false,'field','delivery_channel','error','invalid'); end if;
  if v_service not in ('website','ai-assistant','automation','software','other') then return jsonb_build_object('ok',false,'field','service','error','invalid'); end if;
  if v_budget is not null and v_budget not in ('under-500','500-1500','1500-5000','5000-plus','unsure') then return jsonb_build_object('ok',false,'field','budget','error','invalid'); end if;
