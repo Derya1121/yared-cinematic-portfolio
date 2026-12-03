@@ -94,4 +94,4 @@ begin
 end $$;
 
 comment on column public.bookings.contact_method is 'Client-selected channel for owner replies; separate from delivery_channel (owner alert destination).';
-comment on column public.bookings.delivery_channel is 'Owner-selected private inbox for booking alerts.';
+comment on column public.bookings.delivery_channel is 'Server-selected private inbox for booking alerts.';
