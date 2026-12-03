@@ -99,7 +99,9 @@ async function newPage(browser, o) {
     ok(log.beacons.every(b => !('email' in b) && !('name' in b)), 'analytics payloads carry no personal fields');
     // booking: client validation, then success, then failure messages
     await page.goto(URL_ + '#book'); await page.waitForTimeout(600);
+    await page.emulateTimezone('Africa/Addis_Ababa'); await page.reload(); await page.waitForTimeout(600);
     const f = '#s8-booking';
+    ok(await page.inputValue(f + ' [name=country_code]') === '+251', 'device time zone preselects Ethiopia country code');
     await page.selectOption(f + ' [name=contact_method]', 'telegram');
     ok(await page.isVisible(f + ' [data-contact-field=telegram]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'Telegram preference shows only the username field');
     await page.selectOption(f + ' [name=contact_method]', 'whatsapp');
