@@ -9,6 +9,11 @@
 .s8-fields { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 14px; grid-template-columns: 1fr; }
 @media (min-width: 560px) { #s8-booking .s8-fields { grid-template-columns: 1fr 1fr; } }
 .s8-fields[disabled] { opacity: .45; }
+.s8-contact-field[hidden] { display: none !important; }
+.s8-phone-group { display: grid; gap: 8px; }
+.s8-phone-group > label { margin-top: 2px; }
+.s8-contact-field small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.s8-fields [name="contact_method"], .s8-phone-group select { min-height: 48px; }
 .s8-wide { grid-column: 1 / -1; }
 .s8-fields label { display: grid; gap: 6px; font-size: 13.5px; color: var(--gold2); font-weight: 600; }
 .s8-fields label small { color: var(--muted-2); font-weight: 400; }
