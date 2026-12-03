@@ -119,7 +119,7 @@
   function fnUrl(n) { return BASE + '/functions/v1/' + n; }
   function rid() { var a = new Uint8Array(16); (window.crypto || window.msCrypto).getRandomValues(a); return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
   var MSG = {
-    name: 'Please enter your name.', delivery_channel: 'Choose where your private booking alerts should be sent.', contact_method: 'Choose how you would like to be contacted.', email: 'That email address does not look right.', phone: 'Enter a valid phone number with its country code.', telegram_username: 'Enter a valid Telegram username (5–32 letters, numbers or underscores).',
+    name: 'Please enter your name.', contact_method: 'Choose how you would like to be contacted.', email: 'That email address does not look right.', phone: 'Enter a valid phone number with its country code.', telegram_username: 'Enter a valid Telegram username (5–32 letters, numbers or underscores).',
     service: 'Please choose a service.', slot_id: 'Choose an available date and time.', slot_unavailable: 'That time was just booked. Please choose another slot.', rating: 'Choose a rating from 1 to 5.', description: 'Please describe what you need (at least 10 characters).', contact_required: 'Please complete the contact detail for your selected method.',
     message: 'Please write a message (at least 5 characters).', category: 'Please choose a topic.', budget: 'Please pick a budget option.'
   };
@@ -198,7 +198,6 @@
         else if (d.contact_method === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email)) err = 'email';
         else if (d.contact_method === 'telegram' && !/^[A-Za-z0-9_]{5,32}$/.test(d.telegram_username)) err = 'telegram_username';
         else if (d.contact_method === 'whatsapp' && !/^\+[1-9][0-9]{7,14}$/.test(d.phone)) err = 'phone';
-        else if (d.delivery_channel !== 'telegram' && d.delivery_channel !== 'whatsapp') err = 'delivery_channel';
         else if (!d.service) err = 'service'; else if (!d.slot_id) err = 'slot_id'; else if (d.description.length < 10) err = 'description';
       } else if (!['1','2','3','4','5'].includes(d.rating)) err = 'rating'; else if (d.message.length < 5) err = 'message';
       if (err) { bad = err === 'contact_required' ? (d.contact_method === 'telegram' ? 'telegram_username' : d.contact_method === 'whatsapp' ? 'phone' : 'email') : err; status.textContent = MSG[err]; status.className = 's8-status is-error'; var f = form.elements[bad]; if (f && f.focus) f.focus(); return; }
