@@ -169,7 +169,7 @@ async function newPage(browser, o) {
     ok(log.errors.length === 0, n + ': no console errors ' + JSON.stringify(log.errors));
     if (vp.width === 820) ok(await page.$$eval('.project-card[data-slug=new-demo]', c => c[0].__s6Tilt === 1), 'full motion: CMS-added card received the Stage 6 tilt binding');
     const b = await page.locator('#s8-booking').boundingBox(); ok(b && b.width <= vp.width, n + ': booking form fits the viewport');
-    const sz = await page.$eval('#s8-booking input:not([tabindex="-1"]), #s8-booking select, #s8-booking button', e => e.filter(x => !x.closest('[hidden]')).map(x => x.getBoundingClientRect().height));
+    const sz = await page.locator('#s8-booking input:not([tabindex="-1"]):visible, #s8-booking select:visible, #s8-booking button:visible').evaluateAll(e => e.map(x => x.getBoundingClientRect().height));
     ok(sz.every(h => h >= 44), n + ': form controls are at least 44px tall (touch targets)'); await ctx.close(); }
 
   await browser.close();
