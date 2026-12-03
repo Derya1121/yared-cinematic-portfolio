@@ -80,7 +80,7 @@ Before public activation, test a failed delivery in the dedicated development pr
 - Email bookings require a valid email address; Telegram bookings require a username; WhatsApp bookings require an international E.164 phone number.
 - The country code selector is preselected from the browser's time zone or locale when recognized, and remains editable. It does not perform third-party IP geolocation.
 - `contact_method`, `email`, `telegram_username` and `phone` are stored on the private booking row. The admin inbox displays the client's preferred contact route.
-- `delivery_channel` remains a separate setting: it controls where the owner receives booking alerts (Telegram or WhatsApp). It is not the client's reply preference.
+- `delivery_channel` is set server-side to the owner's private Telegram alert inbox by default. It is not exposed as a visitor choice and is not the client's reply preference. Owner alert-channel changes belong in private admin configuration, not the public form.
 
 ## Booking delivery selection (approved policy, 2026-11-18)
 
