@@ -104,10 +104,10 @@ async function newPage(browser, o) {
     ok(/name/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client validation blocks an empty booking (nothing sent)');
     await page.fill(f + ' [name=name]', 'Abel'); await page.fill(f + ' [name=description]', 'Need a site'); await page.selectOption(f + ' [name=delivery_channel]', 'telegram');
     await page.click(f + ' button[type=submit]');
-    ok(/email or a WhatsApp/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client requires email or WhatsApp');
+    ok(/contact detail for your selected method/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client requires the selected contact detail');
     await page.fill(f + ' [name=email]', 'abel@example.com'); await page.selectOption(f + ' [name=service]', 'website'); await page.fill(f + ' [name=description]', 'I need a new website for my shop.'); await page.selectOption(f + ' [name=delivery_channel]', '');
     await page.click(f + ' button[type=submit]');
-    ok(/Telegram or WhatsApp/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'booking requires an explicit Telegram or WhatsApp choice');
+    ok(/private booking alerts/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'booking requires an explicit owner alert destination');
     await page.selectOption(f + ' [name=delivery_channel]', 'telegram');
     const futureDay = new Date(Date.now()+3*86400000).toISOString().slice(0,10);
     await page.fill(f + ' [name=slot_date]', futureDay);
@@ -118,7 +118,7 @@ async function newPage(browser, o) {
     const st = await page.textContent(f + ' [data-s8-status]');
     ok(/Saved\./.test(st) && /DB-TEST1234/.test(st) && !/notif|telegram|whatsapp message|sent to/i.test(st), 'success message states only what is true: saved + reference');
     const body = log.posts[0].body;
-    ok(body.website === '' && typeof body.t === 'number' && /^[0-9a-f]{32}$/.test(body.client_key) && body.email === 'abel@example.com' && body.delivery_channel === 'telegram', 'payload includes selected Telegram channel, empty honeypot, timestamp and idempotency key');
+    ok(body.website === '' && typeof body.t === 'number' && /^[0-9a-f]{32}$/.test(body.client_key) && body.email === 'abel@example.com' && body.contact_method === 'email' && body.delivery_channel === 'telegram', 'payload keeps client contact preference separate from owner alert destination');
     ok(await page.inputValue(f + ' [name=name]') === '', 'form cleared after a confirmed save');
     await ctx.close(); }
 
