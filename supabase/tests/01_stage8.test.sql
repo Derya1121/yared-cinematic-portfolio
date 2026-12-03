@@ -161,8 +161,8 @@ select t.eq($q$select (public.create_booking_v1(jsonb_build_object('name','A','e
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","budget":"a million","description":"0123456789"}'::jsonb))->>'field'$q$, 'budget', 'D17 unknown budget rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","description":"bad\u0001control"}'::jsonb))->>'ok'$q$, 'false', 'D18 control characters rejected');
 select t.eq($q$select (public.create_booking_v1('{"name":"A","email":"a@b.co","service":"other","description":"0123456789"}'::jsonb, null, 'bad key!'))->>'field'$q$, 'client_key', 'D19 malformed client_key rejected');
-select t.rows('select 1 from public.bookings', 2, 'D20 rejected submissions stored nothing');
-select t.errs($q$insert into public.bookings (reference,name,service,description,dedupe_hash) values ('Z','z','other','0123456789','h')$q$, '23514', 'D21 table constraint: a booking needs email or WhatsApp');
+select t.rows('select 1 from public.bookings', 4, 'D20 only the two new valid contact-method rows are added; rejected submissions store nothing');
+select t.errs($q$insert into public.bookings (reference,name,service,description,dedupe_hash) values ('Z','z','other','0123456789','h')$q$, '23514', 'D21 table constraint: a booking needs its selected contact detail');
 
 select t.eq($q$select (public.create_feedback_v1('{"name":"Sam","category":"idea","message":"Please add a dark mode toggle."}'::jsonb, 'iphash1', 'fbkey000001'))->>'ok'$q$, 'true', 'D22 valid feedback is stored');
 select t.eq($q$select (public.create_feedback_v1('{"category":"idea","message":"Another one entirely"}'::jsonb))->>'ok'$q$, 'true', 'D23 anonymous feedback (no name/email) is accepted');
