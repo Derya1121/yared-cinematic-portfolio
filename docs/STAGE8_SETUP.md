@@ -84,9 +84,9 @@ Before public activation, test a failed delivery in the dedicated development pr
 
 ## Booking delivery selection (approved policy, 2026-11-18)
 
-- The customer chooses Telegram **or** WhatsApp on the booking form. The Edge Function rejects a missing/unknown choice, and the database stores it and creates exactly one delivery row for that channel (`unique (booking_id, channel)`), so a booking cannot notify twice.
+- The public form does not let visitors choose the owner's alert destination. The Edge Function currently routes booking alerts to the owner's configured Telegram inbox by default and stores one delivery row for that channel (`unique (booking_id, channel)`), so a booking cannot notify twice.
 - **Telegram is the free operational channel** and works as soon as `TELEGRAM_BOT_TOKEN` and `TELEGRAM_OWNER_CHAT_ID` are set and the owner has started the bot.
-- **WhatsApp is prepared but cost-gated.** Until paid messaging is explicitly approved, a booking that chose WhatsApp is still saved and shown in the admin inbox with a `not_configured` delivery; nothing is sent. Re-queue it only after the owner approves paid delivery.
+- **WhatsApp is prepared but cost-gated.** It must remain disabled until the owner approves Meta's current paid-messaging costs and the private owner configuration is updated. Visitors choosing WhatsApp as their preferred reply channel do not cause an outbound WhatsApp message or select the owner's alert destination.
 - Each channel's result is recorded independently. "Sent" means the provider accepted the message; WhatsApp "delivered" only comes from the signed webhook. Telegram does not report delivery.
 
 ## Test and deployment gates
