@@ -28,7 +28,7 @@ test('booking separates client contact preference from owner notification channe
   const publicJs = fs.readFileSync('cms-public.js','utf8');
   const handler = fs.readFileSync('supabase/functions/_shared/handlers.ts','utf8');
   assert.match(page,/<select name="contact_method" required>/);
-  assert.match(page,/<select name="delivery_channel" required>/);
+  assert.doesNotMatch(page,/<select name="delivery_channel"/);
   assert.match(page,/name="telegram_username"/);
   assert.match(page,/name="country_code"/);
   assert.match(publicJs,/\['email','telegram','whatsapp'\]/);
