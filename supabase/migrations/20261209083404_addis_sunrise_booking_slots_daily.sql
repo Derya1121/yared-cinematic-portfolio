@@ -121,7 +121,7 @@ $$;
 revoke all on function private.addis_sun_event_local(date, boolean) from public, anon, authenticated;
 revoke all on function private.ensure_addis_booking_slots(integer) from public, anon, authenticated;
 
-do $
+do $$
 begin
   -- Supabase provides pg_cron; plain PostgreSQL CI images may not package it.
   -- Keep the migration portable while enabling the daily job wherever pg_cron is available.
@@ -143,6 +143,6 @@ begin
     raise notice 'pg_cron is not installed; daily booking-slot refresh was not scheduled in this environment';
   end if;
 end;
-$;
+$$;
 
 select private.ensure_addis_booking_slots(60);
