@@ -36,9 +36,19 @@ export function submitBooking(deps: Deps): Handler {
       // Pretend success so bots learn nothing. Nothing is stored.
       return json({ ok: true, saved: true, reference: "DB-00000000", duplicate: false }, 200, cors);
     }
-    const deliveryChannel = str(b.delivery_channel, 20);
-    if (deliveryChannel !== "telegram" && deliveryChannel !== "whatsapp") {
-      return json({ ok: false, error: "invalid", field: "delivery_channel", reason: "invalid" }, 422, cors);
+    // Owner alerts use the configured private Telegram inbox; visitors cannot choose the owner's notification destination.
+    const deliveryChannel = "telegram";
+    const contactMethod = str(b.contact_method, 20);
+    const phone = str(b.phone, 40);
+    const telegramUsername = str(b.telegram_username, 33).replace(/^@/, "");
+    if (!["email", "telegram", "whatsapp"].includes(contactMethod)) {
+      return json({ ok: false, error: "invalid", field: "contact_method", reason: "invalid" }, 422, cors);
+    }
+    if ((contactMethod === "email" && !str(b.email, 300)) ||
+        (contactMethod === "telegram" && !/^[A-Za-z0-9_]{5,32}$/.test(telegramUsername)) ||
+        (contactMethod === "whatsapp" && !/^\+[1-9][0-9]{7,14}$/.test(phone))) {
+      const field = contactMethod === "email" ? "email" : contactMethod === "telegram" ? "telegram_username" : "phone";
+      return json({ ok: false, error: "invalid", field, reason: "contact_required" }, 422, cors);
     }
     const slotId = str(b.slot_id, 64);
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(slotId)) {
@@ -48,7 +58,9 @@ export function submitBooking(deps: Deps): Handler {
     if (await rateLimited(deps, `booking:${ip}`, 5, 3600)) return json({ ok: false, error: "rate_limited" }, 429, cors);
     const r = await deps.rpc("create_booking_v1", {
       p: {
-        name: str(b.name, 200), business: str(b.business, 200), email: str(b.email, 300), whatsapp: str(b.whatsapp, 40), delivery_channel: deliveryChannel,
+        name: str(b.name, 200), business: str(b.business, 200), email: str(b.email, 300),
+        phone, telegram_username: telegramUsername, contact_method: contactMethod,
+        whatsapp: contactMethod === "whatsapp" ? phone : "", delivery_channel: deliveryChannel,
         service: str(b.service, 40), budget: str(b.budget, 40), description: str(b.description, 4000), slot_id: slotId,
       },
       p_ip_hash: ip, p_client_key: str(b.client_key, 64) || null,

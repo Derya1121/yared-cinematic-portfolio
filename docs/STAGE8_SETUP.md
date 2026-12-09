@@ -4,7 +4,7 @@
 
 **Owner account (owner-reported, 2026-11-23):** the owner states that one active owner account now exists, that the booking and feedback tables hold zero rows, and that all five Edge Functions are active. These points were **not independently verified** from this repository's tooling: the Supabase connector used for Stage 8 work still returns "no permission" for this project (it lists only the Derya1121 organization's other projects). The earlier line "zero Auth users and zero `admin_users` rows" (2026-11-18) is superseded. Public signup remains disabled. Re-verify before relying on any of this: run the checks in "Setup gates" below against the live project.
 
-**Frontend configuration is still empty:** `config.js` has no `supabaseUrl` or `supabaseAnonKey`, which is why the public forms read NOT LIVE. Only the project URL (`https://lyeccydsfwjtxhpkhukh.supabase.co`) and the *publishable* key belong there. `ALLOWED_ORIGINS` must list the exact Preview origin; use the stable branch alias of the Preview (not the per-deployment URL, which changes on every push) and no wildcards.
+**Frontend configuration:** `config.js` on the Stage 8 feature branch contains the dedicated project URL (`https://lyeccydsfwjtxhpkhukh.supabase.co`) and a public publishable key. Keep only those two public values there; never add a service-role key, bot token or other secret. The public forms enable only after their side-effect-free Edge Function health probes succeed. `ALLOWED_ORIGINS` must list the exact Preview origin; use the stable branch alias of the Preview (not the per-deployment URL, which changes on every push) and no wildcards.
 
 **Edge Functions:** all five deployed functions are now version 2 and active: `submit-booking`, `submit-feedback`, `track-event`, `process-notifications`, and `whatsapp-webhook`. Each was re-fetched after deployment. All five contain the current shared `notify.ts` and its exact `WHATSAPP_PAID_MESSAGING_APPROVED === "true"` send gate. Each also contains the cron-secret handler. JWT verification remains disabled as in the existing configuration; each public endpoint performs its own origin/secret/signature validation. No provider credentials were added and no real external messages were sent.
 
@@ -74,11 +74,19 @@ Keep the secret in the scheduler's protected secret store. Never put it in websi
 
 Before public activation, test a failed delivery in the dedicated development project and verify that the scheduled worker retries it, updates its status, and stops at the configured attempt limit. WhatsApp final delivery/read status is confirmed separately by the signed webhook.
 
+## Client contact preference (2026-12-03)
+
+- The client selects one reply channel: Email, Telegram or WhatsApp.
+- Email bookings require a valid email address; Telegram bookings require a username; WhatsApp bookings require an international E.164 phone number.
+- The country code selector is preselected from the browser's time zone or locale when recognized, and remains editable. It does not perform third-party IP geolocation.
+- `contact_method`, `email`, `telegram_username` and `phone` are stored on the private booking row. The admin inbox displays the client's preferred contact route.
+- `delivery_channel` is set server-side to the owner's private Telegram alert inbox by default. It is not exposed as a visitor choice and is not the client's reply preference. Owner alert-channel changes belong in private admin configuration, not the public form.
+
 ## Booking delivery selection (approved policy, 2026-11-18)
 
-- The customer chooses Telegram **or** WhatsApp on the booking form. The Edge Function rejects a missing/unknown choice, and the database stores it and creates exactly one delivery row for that channel (`unique (booking_id, channel)`), so a booking cannot notify twice.
+- The public form does not let visitors choose the owner's alert destination. The Edge Function currently routes booking alerts to the owner's configured Telegram inbox by default and stores one delivery row for that channel (`unique (booking_id, channel)`), so a booking cannot notify twice.
 - **Telegram is the free operational channel** and works as soon as `TELEGRAM_BOT_TOKEN` and `TELEGRAM_OWNER_CHAT_ID` are set and the owner has started the bot.
-- **WhatsApp is prepared but cost-gated.** Until paid messaging is explicitly approved, a booking that chose WhatsApp is still saved and shown in the admin inbox with a `not_configured` delivery; nothing is sent. Re-queue it only after the owner approves paid delivery.
+- **WhatsApp is prepared but cost-gated.** It must remain disabled until the owner approves Meta's current paid-messaging costs and the private owner configuration is updated. Visitors choosing WhatsApp as their preferred reply channel do not cause an outbound WhatsApp message or select the owner's alert destination.
 - Each channel's result is recorded independently. "Sent" means the provider accepted the message; WhatsApp "delivered" only comes from the signed webhook. Telegram does not report delivery.
 
 ## Test and deployment gates
