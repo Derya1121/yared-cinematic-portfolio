@@ -7,6 +7,8 @@ project_id = "lyeccydsfwjtxhpkhukh"
 verify_jwt = false
 [functions.submit-feedback]
 verify_jwt = false
+[functions.derya-assistant]
+verify_jwt = false
 [functions.track-event]
 verify_jwt = false
 [functions.process-notifications]
