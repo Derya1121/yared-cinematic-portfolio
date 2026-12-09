@@ -130,7 +130,7 @@
       if (!j || j.ok !== true) return;
       fields.disabled = false; form.classList.add('is-live');
       state.lastChild.textContent = ' OPEN';
-      note.textContent = kind === 'booking' ? 'Choose an available appointment time. Your request is saved for owner approval.' : 'Your rating and review are saved privately and will appear publicly only after owner approval.';
+      note.textContent = kind === 'booking' ? 'Choose an available appointment time. Times are shown in Addis Ababa time (UTC+3). Your request is saved for owner approval.' : 'Your rating and review are saved privately and will appear publicly only after owner approval.';
       if (kind === 'booking') {
         var card = q('#booking-preview-title'); card = card && card.closest('.capability-card');
         if (card) { var s = q('.capability-status', card); if (s && s.lastChild) s.lastChild.textContent = ' OPEN'; var p = card.querySelectorAll('p')[1]; if (p) p.textContent = 'Booking is open: use the form below. Requests are saved to a private inbox.'; }
@@ -169,17 +169,17 @@
         if (option) countrySelect.value = option.value;
       }
       var dateField = form.elements.slot_date, serviceField = form.elements.service, slotField = form.elements.slot_id;
-      if (dateField) dateField.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0,10);
+      if (dateField) { try { dateField.min = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Addis_Ababa' }).format(new Date()); } catch (e) { dateField.min = new Date().toISOString().slice(0,10); } }
       function loadSlots() {
         var day = dateField && dateField.value, service = serviceField && serviceField.value;
         slotField.replaceChildren(new Option(day && service ? 'Loading available times…' : 'Choose a date and service first',''));
         if (!day || !service) return;
-        var parts = day.split('-').map(Number), from = new Date(parts[0],parts[1]-1,parts[2]), to = new Date(parts[0],parts[1]-1,parts[2]+1);
+        var from = new Date(day + 'T00:00:00+03:00'), to = new Date(from.getTime() + 86400000);
         fetch(BASE + '/rest/v1/rpc/get_available_booking_slots', {method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify({p_from:from.toISOString(),p_to:to.toISOString(),p_service:service})})
           .then(function(r){if(!r.ok)throw new Error('Availability unavailable');return r.json();})
           .then(function(rows){
             slotField.replaceChildren(new Option(rows.length ? 'Choose an available time' : 'No available times — choose another date',''));
-            rows.forEach(function(slot){var label=new Date(slot.starts_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});slotField.add(new Option(label,slot.id));});
+            rows.forEach(function(slot){var label=new Date(slot.starts_at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit',timeZone:'Africa/Addis_Ababa'});slotField.add(new Option(label,slot.id));});
           })
           .catch(function(){slotField.replaceChildren(new Option('Could not load availability — try again',''));});
       }
