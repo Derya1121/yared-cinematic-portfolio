@@ -14,7 +14,11 @@ export interface Deps {
 
 function allowedOrigins(deps: Deps): string[] {
   const configured = (deps.env("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  return Array.from(new Set([...configured, "https://derya-capital.vercel.app"]));
+  return Array.from(new Set([
+    ...configured,
+    "https://derya-capital.vercel.app",
+    "https://yared-cinematic-portfolio-preview-git-fea-7e7730-yed024691-3351.vercel.app",
+  ]));
 }
 
 export const MAX_BODY_BYTES = 16 * 1024;
