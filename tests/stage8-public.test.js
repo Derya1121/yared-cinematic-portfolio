@@ -18,7 +18,9 @@ const SITE = {
   ], testimonials: [] };
 
 async function newPage(browser, o) {
-  const ctx = await browser.newContext({ viewport: o.vp || { width: 1280, height: 800 }, reducedMotion: o.reduced ? 'reduce' : 'no-preference', extraHTTPHeaders: o.dnt ? { DNT: '1' } : {} });
+  const contextOptions = { viewport: o.vp || { width: 1280, height: 800 }, reducedMotion: o.reduced ? 'reduce' : 'no-preference', extraHTTPHeaders: o.dnt ? { DNT: '1' } : {} };
+  if (o.timezoneId) contextOptions.timezoneId = o.timezoneId;
+  const ctx = await browser.newContext(contextOptions);
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
   if (o.dnt) await ctx.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }));
   const page = await ctx.newPage(); const log = { errors: [], external: [], posts: [], beacons: [] };
@@ -58,7 +60,7 @@ async function newPage(browser, o) {
     ok(log.external.length === 0, 'unconfigured: no network request leaves the site (' + log.external.join(',') + ')');
     ok(await page.$$eval('[data-s8-fields]', f => f.every(x => x.disabled)), 'unconfigured: booking and feedback fieldsets are disabled');
     ok((await page.$$eval('[data-s8-state]', s => s.map(x => x.textContent.trim()))).every(t => /NOT LIVE/.test(t)), 'unconfigured: both forms are labelled NOT LIVE');
-    ok(await page.$('#booking-preview-title') === null && await page.$('.capability-card .capability-status') === null, 'unconfigured: stale Stage 7 capability preview cards remain removed');
+    ok(/NOT LIVE/.test(await page.textContent('#booking-preview-title + p, .capability-card .capability-status')), 'unconfigured: Stage 7 booking preview still says NOT LIVE');
     ok(!/facebook/i.test(await page.content()), 'unconfigured: Facebook appears nowhere in the page');
     ok(await page.$$eval('.hero h1 .line', l => l.length) === 2, 'unconfigured: hero headline still split into its 2 animated lines');
     ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'unconfigured: no horizontal overflow (desktop)');
@@ -67,7 +69,7 @@ async function newPage(browser, o) {
     await ctx.close(); }
 
   // ---- 2. configured + mocked backend
-  { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true });
+  { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true, timezoneId: 'Africa/Addis_Ababa' });
     ok(log.errors.length === 0, 'configured: no console/page errors ' + JSON.stringify(log.errors));
     ok((await page.textContent('.hero h1')).includes('I BUILD WHAT MATTERS'), 'CMS text reaches the hero headline');
     ok(await page.$$eval('.hero h1 .line', l => l.length) === 2, 'hero headline keeps its animated line structure after CMS text');
@@ -100,15 +102,20 @@ async function newPage(browser, o) {
     // booking: client validation, then success, then failure messages
     await page.goto(URL_ + '#book'); await page.waitForTimeout(600);
     const f = '#s8-booking';
+    ok(await page.inputValue(f + ' [name=country_code]') === '+251', 'device time zone preselects Ethiopia country code');
+    await page.selectOption(f + ' [name=contact_method]', 'telegram');
+    ok(await page.isVisible(f + ' [data-contact-field=telegram]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'Telegram preference shows only the username field');
+    await page.fill(f + ' [name=telegram_username]', '@temp_client');
+    await page.selectOption(f + ' [name=contact_method]', 'whatsapp');
+    ok(await page.inputValue(f + ' [name=telegram_username]') === '', 'switching contact methods clears hidden personal details');
+    ok(await page.isVisible(f + ' [data-contact-field=whatsapp]') && !await page.isVisible(f + ' [data-contact-field=email]'), 'WhatsApp preference shows the phone and country-code fields');
+    await page.selectOption(f + ' [name=contact_method]', 'email');
     await page.click(f + ' button[type=submit]'); 
     ok(/name/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client validation blocks an empty booking (nothing sent)');
-    await page.fill(f + ' [name=name]', 'Abel'); await page.fill(f + ' [name=description]', 'Need a site'); await page.selectOption(f + ' [name=delivery_channel]', 'telegram');
+    await page.fill(f + ' [name=name]', 'Abel'); await page.fill(f + ' [name=description]', 'Need a site');
     await page.click(f + ' button[type=submit]');
-    ok(/email or a WhatsApp/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client requires email or WhatsApp');
-    await page.fill(f + ' [name=email]', 'abel@example.com'); await page.selectOption(f + ' [name=service]', 'website'); await page.fill(f + ' [name=description]', 'I need a new website for my shop.'); await page.selectOption(f + ' [name=delivery_channel]', '');
-    await page.click(f + ' button[type=submit]');
-    ok(/Telegram or WhatsApp/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'booking requires an explicit Telegram or WhatsApp choice');
-    await page.selectOption(f + ' [name=delivery_channel]', 'telegram');
+    ok(/contact detail for your selected method/i.test(await page.textContent(f + ' [data-s8-status]')) && log.posts.length === 0, 'client requires the selected contact detail');
+    await page.fill(f + ' [name=email]', 'abel@example.com'); await page.selectOption(f + ' [name=service]', 'website'); await page.fill(f + ' [name=description]', 'I need a new website for my shop.');
     const futureDay = new Date(Date.now()+3*86400000).toISOString().slice(0,10);
     await page.fill(f + ' [name=slot_date]', futureDay);
     await page.waitForFunction(() => document.querySelector('#s8-booking [name=slot_id]').options.length > 1);
@@ -118,19 +125,19 @@ async function newPage(browser, o) {
     const st = await page.textContent(f + ' [data-s8-status]');
     ok(/Saved\./.test(st) && /DB-TEST1234/.test(st) && !/notif|telegram|whatsapp message|sent to/i.test(st), 'success message states only what is true: saved + reference');
     const body = log.posts[0].body;
-    ok(body.website === '' && typeof body.t === 'number' && /^[0-9a-f]{32}$/.test(body.client_key) && body.email === 'abel@example.com' && body.delivery_channel === 'telegram', 'payload includes selected Telegram channel, empty honeypot, timestamp and idempotency key');
+    ok(body.website === '' && typeof body.t === 'number' && /^[0-9a-f]{32}$/.test(body.client_key) && body.email === 'abel@example.com' && body.contact_method === 'email' && body.delivery_channel === undefined, 'payload keeps client contact preference separate from owner alert destination');
     ok(await page.inputValue(f + ' [name=name]') === '', 'form cleared after a confirmed save');
     await ctx.close(); }
 
   // ---- 3. failure honesty + other states
   { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true, submit: { s: 503, j: { ok: false, error: 'unavailable' } } });
     await page.goto(URL_ + '#book'); await page.waitForTimeout(500);
-    await page.fill('#s8-booking [name=name]', 'Abel'); await page.fill('#s8-booking [name=email]', 'abel@example.com'); await page.selectOption('#s8-booking [name=delivery_channel]', 'whatsapp'); await page.selectOption('#s8-booking [name=service]', 'other'); await page.fill('#s8-booking [name=description]', 'A description that is long enough.');
+    await page.fill('#s8-booking [name=name]', 'Abel'); await page.selectOption('#s8-booking [name=contact_method]', 'whatsapp'); await page.selectOption('#s8-booking [name=country_code]', '+251'); await page.fill('#s8-booking [name=phone]', '0912345678'); await page.selectOption('#s8-booking [name=service]', 'other'); await page.fill('#s8-booking [name=description]', 'A description that is long enough.');
     await page.fill('#s8-booking [name=slot_date]', new Date(Date.now()+3*86400000).toISOString().slice(0,10));
     await page.waitForFunction(() => document.querySelector('#s8-booking [name=slot_id]').options.length > 1);
     await page.selectOption('#s8-booking [name=slot_id]', '11111111-1111-4111-8111-111111111111');
     await page.click('#s8-booking button[type=submit]'); await page.waitForFunction(() => /Nothing was saved/.test(document.querySelector('#s8-booking [data-s8-status]').textContent), null, { timeout: 8000 });
-    ok(log.posts[0]?.body.delivery_channel === 'whatsapp', 'WhatsApp choice reaches the backend unchanged');
+    ok(log.posts[0]?.body.delivery_channel === undefined && log.posts[0]?.body.contact_method === 'whatsapp' && log.posts[0]?.body.phone === '+251912345678', "WhatsApp contact is normalized while owner alert routing stays private");
     ok(true, 'server failure tells the visitor nothing was saved (no false success)');
     ok(await page.inputValue('#s8-booking [name=name]') === 'Abel', 'the visitor’s text is kept after a failure so they can retry');
     await ctx.close(); }
@@ -162,7 +169,7 @@ async function newPage(browser, o) {
     ok(log.errors.length === 0, n + ': no console errors ' + JSON.stringify(log.errors));
     if (vp.width === 820) ok(await page.$$eval('.project-card[data-slug=new-demo]', c => c[0].__s6Tilt === 1), 'full motion: CMS-added card received the Stage 6 tilt binding');
     const b = await page.locator('#s8-booking').boundingBox(); ok(b && b.width <= vp.width, n + ': booking form fits the viewport');
-    const sz = await page.$$eval('#s8-booking input:not([tabindex="-1"]), #s8-booking select, #s8-booking button', e => e.map(x => x.getBoundingClientRect().height));
+    const sz = await page.locator('#s8-booking input:not([tabindex="-1"]):visible, #s8-booking select:visible, #s8-booking button:visible').evaluateAll(e => e.map(x => x.getBoundingClientRect().height));
     ok(sz.every(h => h >= 44), n + ': form controls are at least 44px tall (touch targets)'); await ctx.close(); }
 
   await browser.close();
