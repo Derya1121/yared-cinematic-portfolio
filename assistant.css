@@ -20,3 +20,32 @@
 .da-disclaimer{margin:8px 15px 12px;color:#928c80;font-size:9px;line-height:1.4;text-align:center}
 @media(max-width:600px){.derya-assistant{right:12px;bottom:12px}.da-panel{position:fixed;right:8px;bottom:70px;width:calc(100vw - 16px);height:min(72dvh,620px);border-radius:19px}.da-launcher{padding:10px 14px}}
 @media(prefers-reduced-motion:reduce){.da-launcher,.da-messages{transition:none;scroll-behavior:auto}}
+
+
+/* Signature-style wordmark: self-hosted Pinyon Script, matching the existing DERYA signature asset. */
+@font-face {
+  font-family: "Pinyon Script";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("assets/fonts/pinyon-script-latin-400.woff2") format("woff2");
+}
+.topbar .wordmark,
+footer .wordmark {
+  font-family: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 42px;
+  letter-spacing: .015em;
+  line-height: 1;
+}
+.topbar .wordmark span,
+footer .wordmark span {
+  font-family: Manrope, sans-serif;
+  font-size: .65em;
+  font-weight: 600;
+}
+footer .wordmark { font-size: 34px; }
+@media (max-width: 650px) {
+  .topbar .wordmark { font-size: 39px; }
+}
