@@ -1,5 +1,3 @@
-create extension if not exists pg_cron with schema pg_catalog;
-
 create or replace function private.addis_sun_event_local(p_day date, p_sunrise boolean)
 returns timestamp without time zone
 language plpgsql
@@ -123,19 +121,28 @@ $$;
 revoke all on function private.addis_sun_event_local(date, boolean) from public, anon, authenticated;
 revoke all on function private.ensure_addis_booking_slots(integer) from public, anon, authenticated;
 
-do $$
+do $
 begin
-  if exists (select 1 from cron.job where jobname = 'derya-capital-booking-slots-daily') then
-    perform cron.unschedule(jobid)
-    from cron.job
-    where jobname = 'derya-capital-booking-slots-daily';
+  -- Supabase provides pg_cron; plain PostgreSQL CI images may not package it.
+  -- Keep the migration portable while enabling the daily job wherever pg_cron is available.
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    execute 'create extension if not exists pg_cron with schema pg_catalog';
+    execute $schedule$
+      select cron.unschedule(jobid)
+      from cron.job
+      where jobname = 'derya-capital-booking-slots-daily'
+    $schedule$;
+    execute $schedule$
+      select cron.schedule(
+        'derya-capital-booking-slots-daily',
+        '15 0 * * *',
+        'select private.ensure_addis_booking_slots(60);'
+      )
+    $schedule$;
+  else
+    raise notice 'pg_cron is not installed; daily booking-slot refresh was not scheduled in this environment';
   end if;
-  perform cron.schedule(
-    'derya-capital-booking-slots-daily',
-    '15 0 * * *',
-    'select private.ensure_addis_booking_slots(60);'
-  );
 end;
-$$;
+$;
 
 select private.ensure_addis_booking_slots(60);
