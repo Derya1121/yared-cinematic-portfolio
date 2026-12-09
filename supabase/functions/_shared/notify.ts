@@ -5,7 +5,8 @@ import type { Deps } from "./core.ts";
 
 export interface BookingForMessage {
   reference: string; name: string; business: string | null; email: string | null;
-  whatsapp: string | null; service: string; budget: string | null; description: string; created_at?: string;
+  whatsapp: string | null; phone?: string | null; telegram_username?: string | null; contact_method?: string | null;
+  service: string; budget: string | null; description: string; created_at?: string;
 }
 export interface SendResult { ok: boolean; providerId?: string; error?: string; notConfigured?: boolean }
 
@@ -26,8 +27,10 @@ export function telegramText(b: BookingForMessage): string {
     `<b>New booking ${escapeHtml(b.reference)}</b>`,
     `Name: ${escapeHtml(b.name)}`,
     b.business ? `Business: ${escapeHtml(b.business)}` : "",
+    b.contact_method ? `Preferred contact: ${escapeHtml(b.contact_method)}` : "",
     b.email ? `Email: ${escapeHtml(b.email)}` : "",
-    b.whatsapp ? `WhatsApp: ${escapeHtml(b.whatsapp)}` : "",
+    (b.phone || b.whatsapp) ? `Phone: ${escapeHtml(b.phone || b.whatsapp || "")}` : "",
+    b.telegram_username ? `Telegram: @${escapeHtml(b.telegram_username.replace(/^@/, ""))}` : "",
     `Service: ${escapeHtml(SERVICE_LABEL[b.service] ?? b.service)}`,
     b.budget ? `Budget: ${escapeHtml(BUDGET_LABEL[b.budget] ?? b.budget)}` : "",
     "",
@@ -75,7 +78,7 @@ export async function sendWhatsApp(deps: Deps, b: BookingForMessage): Promise<Se
     return { ok: false, notConfigured: true, error: "WhatsApp Cloud API credentials/template not set" };
   }
   const lang = deps.env("WHATSAPP_TEMPLATE_LANG") ?? "en";
-  const contact = b.whatsapp ?? b.email ?? "-";
+  const contact = b.phone ?? b.whatsapp ?? (b.telegram_username ? "@" + b.telegram_username.replace(/^@/, "") : null) ?? b.email ?? "-";
   try {
     const res = await deps.fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${tokenV}` },
