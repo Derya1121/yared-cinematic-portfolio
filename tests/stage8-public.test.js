@@ -23,7 +23,7 @@ async function newPage(browser, o) {
   const ctx = await browser.newContext(contextOptions);
   await ctx.addInitScript(() => { Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8 }); Object.defineProperty(navigator, 'deviceMemory', { get: () => 8 }); });
   if (o.dnt) await ctx.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }));
-  const page = await ctx.newPage(); const log = { errors: [], external: [], posts: [], beacons: [] };
+  const page = await ctx.newPage(); const log = { errors: [], external: [], posts: [], beacons: [], availability: [] };
   page.on('pageerror', e => log.errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|fonts|ERR_/.test(m.text())) log.errors.push(m.text()); });
   page.on('request', r => { const u = r.url(); if (!/^http:\/\/localhost|^data:|fonts\.(googleapis|gstatic)/.test(u)) log.external.push(r.method() + ' ' + u); });
@@ -37,7 +37,8 @@ async function newPage(browser, o) {
       if (req.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
       if (u.includes('/rest/v1/rpc/get_public_site')) return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(o.site || SITE) });
       if (u.includes('/rest/v1/rpc/get_available_booking_slots')) {
-        const slots = o.noSlots ? [] : [{ id: '11111111-1111-4111-8111-111111111111', starts_at: new Date(Date.now()+3*86400000).toISOString(), ends_at: new Date(Date.now()+3*86400000+1800000).toISOString(), remaining_capacity: 1 }];
+        log.availability.push(JSON.parse(req.postData() || '{}'));
+        const slots = o.noSlots ? [] : (o.slots || [{ id: '11111111-1111-4111-8111-111111111111', starts_at: new Date(Date.now()+3*86400000).toISOString(), ends_at: new Date(Date.now()+3*86400000+3600000).toISOString(), remaining_capacity: 1 }]);
         return r.fulfill({ status: 200, contentType: 'application/json', headers: cors, body: JSON.stringify(slots) });
       }
       if (u.includes('/storage/v1/object/public/')) return r.fulfill({ status: 200, contentType: 'image/png', headers: cors, body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAH7pRJQAAAABJRU5ErkJggg==', 'base64') });
@@ -129,7 +130,23 @@ async function newPage(browser, o) {
     ok(await page.inputValue(f + ' [name=name]') === '', 'form cleared after a confirmed save');
     await ctx.close(); }
 
-  // ---- 3. failure honesty + other states
+  // ---- 3. Addis-local date/time display for visitors in another time zone
+  { const { page, log, ctx } = await newPage(browser, {
+      configured: true, reduced: true, timezoneId: 'America/Los_Angeles',
+      slots: [{ id: '11111111-1111-4111-8111-111111111111', starts_at: '2026-12-15T03:30:00.000Z', ends_at: '2026-12-15T04:30:00.000Z', remaining_capacity: 1 }]
+    });
+    await page.goto(URL_ + '#book'); await page.waitForTimeout(500);
+    const f = '#s8-booking';
+    await page.fill(f + ' [name=slot_date]', '2026-12-15');
+    await page.selectOption(f + ' [name=service]', 'website');
+    await page.waitForFunction(() => document.querySelector('#s8-booking [name=slot_id]').options.length > 1);
+    const query = log.availability[0] || {};
+    ok(query.p_from === '2026-12-14T21:00:00.000Z' && query.p_to === '2026-12-15T21:00:00.000Z', 'availability query uses Addis local-day boundaries for overseas visitors');
+    const label = await page.locator(f + ' [name=slot_id] option[value="11111111-1111-4111-8111-111111111111"]').textContent();
+    ok(/6:30/.test(label) && /AM/i.test(label), 'appointment time is displayed in Addis Ababa time, not visitor local time');
+    await ctx.close(); }
+
+  // ---- 4. failure honesty + other states
   { const { page, log, ctx } = await newPage(browser, { configured: true, reduced: true, submit: { s: 503, j: { ok: false, error: 'unavailable' } } });
     await page.goto(URL_ + '#book'); await page.waitForTimeout(500);
     await page.fill('#s8-booking [name=name]', 'Abel'); await page.selectOption('#s8-booking [name=contact_method]', 'whatsapp'); await page.selectOption('#s8-booking [name=country_code]', '+251'); await page.fill('#s8-booking [name=phone]', '0912345678'); await page.selectOption('#s8-booking [name=service]', 'other'); await page.fill('#s8-booking [name=description]', 'A description that is long enough.');
