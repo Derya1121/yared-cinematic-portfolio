@@ -1,7 +1,7 @@
 /* Public chat client. The Gemini credential exists only in the Supabase Edge Function. */
 (function(){
   'use strict';
-  var cfg=window.DERYA_CONFIG||{}, base=String(cfg.supabaseUrl||'').replace(/\\/+$/,'');
+  var cfg=window.DERYA_CONFIG||{}, base=String(cfg.supabaseUrl||'').replace(/\/+$/,'');
   var $=function(id){return document.getElementById(id);};
   var panel=$('da-panel'), launcher=$('da-launcher'), close=$('da-close'), form=$('da-form'), input=$('da-input'), send=$('da-send'), messages=$('da-messages'), language=$('da-language');
   if(!panel||!launcher||!form||!input||!messages||!base)return;
