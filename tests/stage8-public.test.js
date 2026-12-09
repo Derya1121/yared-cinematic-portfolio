@@ -60,7 +60,7 @@ async function newPage(browser, o) {
     ok(log.external.length === 0, 'unconfigured: no network request leaves the site (' + log.external.join(',') + ')');
     ok(await page.$$eval('[data-s8-fields]', f => f.every(x => x.disabled)), 'unconfigured: booking and feedback fieldsets are disabled');
     ok((await page.$$eval('[data-s8-state]', s => s.map(x => x.textContent.trim()))).every(t => /NOT LIVE/.test(t)), 'unconfigured: both forms are labelled NOT LIVE');
-    ok(/NOT LIVE/.test(await page.textContent('#booking-preview-title + p, .capability-card .capability-status')), 'unconfigured: Stage 7 booking preview still says NOT LIVE');
+    ok(await page.$('#booking-preview-title') === null && await page.$('.capability-card .capability-status') === null, 'unconfigured: stale Stage 7 capability preview cards remain removed');
     ok(!/facebook/i.test(await page.content()), 'unconfigured: Facebook appears nowhere in the page');
     ok(await page.$$eval('.hero h1 .line', l => l.length) === 2, 'unconfigured: hero headline still split into its 2 animated lines');
     ok(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth) <= 0, 'unconfigured: no horizontal overflow (desktop)');
