@@ -67,3 +67,10 @@
 .s8-phone-row select { min-width: 0; padding-inline: 10px; }
 .s8-phone-row input { min-width: 0; }
 @media (max-width: 420px) { .s8-phone-row { grid-template-columns: minmax(112px, .85fr) minmax(0, 1.15fr); gap: 6px; } .s8-phone-row select, .s8-phone-row input { padding-inline: 9px; font-size: 14px; } }
+
+/* Contact preference fields are hidden and disabled unless selected. */
+.s8-contact-field[hidden] { display: none !important; }
+.s8-phone-group { display: grid; gap: 8px; }
+.s8-phone-group > label { margin-top: 2px; }
+.s8-contact-field small { color: var(--muted); font-size: 12px; font-weight: 400; }
+.s8-fields [name="contact_method"], .s8-phone-group select { min-height: 48px; }
