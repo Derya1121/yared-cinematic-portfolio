@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="signature.css">
   <link rel="stylesheet" href="luxe-mobile.css">
   <link rel="stylesheet" href="depth-bg.css">
+  <link rel="stylesheet" href="assistant.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -205,6 +206,36 @@
     <!-- Scene 7: closing -->
     <section class="contact section" id="contact" data-scene="contact"><p class="eyebrow" data-cms="contact.eyebrow">HAVE AN IDEA IN MIND?</p><h2><span data-cms="contact.heading">Let's build</span><br><em data-cms="contact.heading_em">what's next.</em></h2><p data-cms="contact.body">Have a project, a challenge or an ambitious idea? Let's start a conversation.</p><div class="contact-actions"><a class="button button-gold" href="mailto:yed024691@gmail.com" data-cms-href="contact.email" data-contact="email">Email ↗</a><a class="button button-outline" href="https://wa.me/251902389561" data-cms-href="contact.whatsapp" data-contact="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp ↗</a></div><div class="social-links"><a href="https://t.me/Deryacapital" data-cms-href="contact.telegram" data-contact="telegram" target="_blank" rel="noopener">Telegram</a><a href="https://instagram.com/Derya_Capital" data-cms-href="contact.instagram" data-contact="instagram" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@derya_capital444" data-cms-href="contact.tiktok" data-contact="tiktok" target="_blank" rel="noopener">TikTok</a></div></section>
   </main>
+  <section class="derya-assistant" id="derya-assistant" aria-label="DERYA Capital AI assistant">
+    <button class="da-launcher" id="da-launcher" type="button" aria-expanded="false" aria-controls="da-panel" aria-label="Open DERYA assistant">
+      <span class="da-orb" aria-hidden="true"></span><span class="da-launcher-label">Ask DERYA</span><span class="da-launcher-mark" aria-hidden="true">✦</span>
+    </button>
+    <div class="da-panel" id="da-panel" role="dialog" aria-modal="false" aria-labelledby="da-title" hidden>
+      <header class="da-header">
+        <div class="da-brand"><span class="da-brand-orb" aria-hidden="true">D</span><div><h2 id="da-title">DERYA Assistant</h2><p data-da-subtitle>AI-powered help · Multilingual</p></div></div>
+        <div class="da-head-actions">
+          <label class="da-language-label" for="da-language">Language</label>
+          <select id="da-language" aria-label="Assistant language">
+            <option value="auto">Auto</option><option value="en">English</option><option value="am">አማርኛ</option><option value="ar">العربية</option><option value="fr">Français</option><option value="es">Español</option>
+          </select>
+          <button id="da-close" class="da-close" type="button" aria-label="Close assistant">×</button>
+        </div>
+      </header>
+      <div class="da-messages" id="da-messages" role="log" aria-live="polite" aria-relevant="additions text">
+        <div class="da-message da-assistant-message"><p data-da-welcome>Hello. I’m the DERYA Capital assistant. Ask me about our services, technology, or how to start a project.</p></div>
+      </div>
+      <div class="da-quick" id="da-quick">
+        <button type="button" data-da-prompt="What services does DERYA Capital offer?">Our services</button>
+        <button type="button" data-da-prompt="How can I start a project?">Start a project</button>
+      </div>
+      <form class="da-compose" id="da-form">
+        <label class="visually-hidden" for="da-input">Your message</label>
+        <textarea id="da-input" rows="1" maxlength="1200" placeholder="Write your message…" required></textarea>
+        <button id="da-send" type="submit" aria-label="Send message"><span aria-hidden="true">↑</span></button>
+      </form>
+      <p class="da-disclaimer" data-da-disclaimer>AI can make mistakes. Do not share passwords or sensitive information.</p>
+    </div>
+  </section>
   <footer><a class="wordmark" href="#home" aria-label="DERYA Portfolio home" translate="no">DERYA<span>.</span></a><span>© <span id="year"></span> <span translate="no">DERYA Portfolio</span>. Think Beyond. Build Different. Create Impact.</span><a href="#home">BACK TO TOP ↑</a></footer>
   <script>window.__S6_PALETTE=[{c:'236,232,255',m:'138,125,255',e:'110,96,255'},{c:'225,255,250',m:'70,227,209',e:'30,170,160'},{c:'255,238,226',m:'255,138,92',e:'220,90,60'}];</script>
   <script src="app.js"></script>
@@ -215,4 +246,5 @@
   <script src="depth-bg.js"></script>
   <script src="config.js"></script>
   <script src="cms-public.js"></script>
+  <script src="assistant.js"></script>
 </body></html>
