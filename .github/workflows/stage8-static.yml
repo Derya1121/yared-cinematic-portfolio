@@ -17,6 +17,7 @@ jobs:
           node --check admin/admin.js
           node --check cms-public.js
           node --check cms-boot.js
+          node --check assistant.js
       - name: Run admin static security checks
         run: node --test tests/admin-static.test.js
       - name: Run Edge Function unit tests (fakes only)

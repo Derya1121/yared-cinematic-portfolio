@@ -12,10 +12,19 @@ export interface Deps {
   background: (p: Promise<unknown>) => void;
 }
 
+function allowedOrigins(deps: Deps): string[] {
+  const configured = (deps.env("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  return Array.from(new Set([
+    ...configured,
+    "https://derya-capital.vercel.app",
+    "https://yared-cinematic-portfolio-preview-git-fea-7e7730-yed024691-3351.vercel.app",
+  ]));
+}
+
 export const MAX_BODY_BYTES = 16 * 1024;
 
 export function corsHeaders(req: Request, deps: Deps): Record<string, string> {
-  const allowed = (deps.env("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const allowed = allowedOrigins(deps);
   const origin = req.headers.get("origin") ?? "";
   const h: Record<string, string> = {
     "Vary": "Origin",
@@ -38,7 +47,7 @@ export function json(body: unknown, status: number, cors: Record<string, string>
 export function originAllowed(req: Request, deps: Deps): boolean {
   const origin = req.headers.get("origin");
   if (!origin) return false; // browsers always send Origin on cross-origin POST
-  return (deps.env("ALLOWED_ORIGINS") ?? "").split(",").map((s) => s.trim()).includes(origin);
+  return allowedOrigins(deps).includes(origin);
 }
 
 export async function readJson(req: Request): Promise<{ ok: true; value: Record<string, unknown> } | { ok: false; status: number; error: string }> {
